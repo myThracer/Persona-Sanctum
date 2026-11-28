@@ -503,10 +503,15 @@ elif cur_type == "dict":
     dst.xref_set_key(catalog, "AcroForm", cleaned[:-2] + f"/CO {co_str}>>")
 
 try:
+    import sys as _sys
+    _repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _repo_root not in _sys.path:
+        _sys.path.insert(0, _repo_root)
     from sheet_engine import apply_snap_to_doc
     apply_snap_to_doc(dst)
-except Exception:
-    pass
+    print("Applied snap-to-line alignment and font sizing.")
+except Exception as _e:
+    print(f"Note: auto-snap skipped ({_e})")
 dst.save(OUTPUT_PDF)
 dst.close()
 src.close()
