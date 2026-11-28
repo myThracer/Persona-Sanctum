@@ -1,0 +1,4861 @@
+import os
+
+
+
+
+
+import random
+
+
+
+
+
+import tempfile
+
+
+
+
+
+import tkinter as tk
+
+
+
+
+
+from tkinter import filedialog, messagebox, scrolledtext, simpledialog, ttk
+
+
+
+
+
+import pymupdf
+
+
+
+
+
+
+
+
+
+
+
+from sheet_engine import (
+
+
+
+
+
+    ABILITY_INDEX,
+
+
+
+
+
+    CLASS_STARTING_GOLD,
+
+
+
+
+
+    PERSONAS_DIR,
+
+
+
+
+
+    SAVE_TO_CB,
+
+
+
+
+
+    SKILL_DEFS,
+
+
+
+
+
+    SKILL_NAME_TO_CB,
+
+
+
+
+
+    PersonaDatabase,
+
+
+
+
+
+    format_reference_text,
+
+
+
+
+
+    render_persona_pdf,
+
+
+
+
+
+)
+
+
+
+
+
+
+
+
+
+
+
+SKILL_LABELS = {
+
+
+
+
+
+    "Skill1": "Strength Save", "Skill2": "Athletics (Str)",
+
+
+
+
+
+    "Skill3": "Dexterity Save", "Skill4": "Acrobatics (Dex)",
+
+
+
+
+
+    "Skill5": "Sleight of Hand (Dex)", "Skill6": "Stealth (Dex)",
+
+
+
+
+
+    "Skill7": "Constitution Save",
+
+
+
+
+
+    "Skill8": "Intelligence Save", "Skill9": "Arcana (Int)",
+
+
+
+
+
+    "Skill10": "History (Int)", "Skill11": "Investigation (Int)",
+
+
+
+
+
+    "Skill12": "Nature (Int)", "Skill13": "Religion (Int)",
+
+
+
+
+
+    "Skill14": "Wisdom Save", "Skill15": "Animal Handling (Wis)",
+
+
+
+
+
+    "Skill16": "Insight (Wis)", "Skill17": "Medicine (Wis)",
+
+
+
+
+
+    "Skill18": "Perception (Wis)", "Skill19": "Survival (Wis)",
+
+
+
+
+
+    "Skill20": "Charisma Save", "Skill21": "Deception (Cha)",
+
+
+
+
+
+    "Skill22": "Intimidation (Cha)", "Skill23": "Performance (Cha)",
+
+
+
+
+
+    "Skill24": "Persuasion (Cha)",
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+ALIGNMENTS = [
+
+
+
+
+
+    "Lawful Good", "Neutral Good", "Chaotic Good",
+
+
+
+
+
+    "Lawful Neutral", "True Neutral", "Chaotic Neutral",
+
+
+
+
+
+    "Lawful Evil", "Neutral Evil", "Chaotic Evil", "Unaligned",
+
+
+
+
+
+]
+
+
+
+
+
+
+
+
+
+
+
+LANGUAGES_2024 = [
+
+
+
+
+
+    "Common", "Common Sign Language", "Draconic", "Dwarvish", "Elvish",
+
+
+
+
+
+    "Giant", "Gnomish", "Goblin", "Halfling", "Orc",
+
+
+
+
+
+    "Abyssal", "Celestial", "Deep Speech", "Infernal", "Primordial",
+
+
+
+
+
+    "Sylvan", "Undercommon", "Druidic", "Thieves' Cant",
+
+
+
+
+
+]
+
+
+
+
+
+
+
+
+
+
+
+SPECIES_SUBCHOICES = {
+
+
+
+
+
+    "Elf": ("Lineage", ["Drow", "High Elf", "Wood Elf"]),
+
+
+
+
+
+    "Gnome": ("Lineage", ["Forest Gnome", "Rock Gnome"]),
+
+
+
+
+
+    "Tiefling": ("Fiendish Legacy", ["Abyssal", "Chthonic", "Infernal"]),
+
+
+
+
+
+    "Dragonborn": ("Draconic Ancestry", ["Black", "Blue", "Brass", "Bronze", "Copper", "Gold", "Green", "Red", "Silver", "White"]),
+
+
+
+
+
+    "Goliath": ("Giant Ancestry", ["Cloud's Jaunt", "Fire's Burn", "Frost's Chill", "Hill's Tumble", "Stone's Endurance", "Storm's Thunder"]),
+
+
+
+
+
+    "Human": ("Versatile Origin Feat", []),
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+POINT_BUY_COSTS = {8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9}
+
+
+
+
+
+SAVE_CBS = set(SAVE_TO_CB.values())
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class PersonaSanctumApp(tk.Tk):
+
+
+
+
+
+    def __init__(self):
+
+
+
+
+
+        super().__init__()
+
+
+
+
+
+        self.title("Persona Sanctum - 2024 D&D Persona Builder")
+
+
+
+
+
+        self.geometry("1280x850")
+
+
+
+
+
+        self.db = PersonaDatabase()
+
+
+
+
+
+
+
+
+
+
+
+        self.var_condense = tk.StringVar(value="Condensed")
+
+
+
+
+
+        self.var_level = tk.IntVar(value=1)
+
+
+
+
+
+        self.var_name = tk.StringVar()
+
+
+
+
+
+        self.var_class = tk.StringVar()
+
+
+
+
+
+        self.var_subclass = tk.StringVar()
+
+
+
+
+
+        self.var_species = tk.StringVar()
+
+
+
+
+
+        self.var_species_sub = tk.StringVar()
+
+
+
+
+
+        self.var_bg = tk.StringVar()
+
+
+
+
+
+        self.var_custom_feat = tk.StringVar()
+
+
+        self.var_custom_asi_mode = tk.StringVar(value="+2 / +1")
+
+
+        self.var_custom_asi1 = tk.StringVar(value="Strength")
+
+
+        self.var_custom_asi2 = tk.StringVar(value="Constitution")
+
+
+        self.var_custom_asi3 = tk.StringVar(value="Dexterity")
+
+
+        self.var_hp = tk.IntVar(value=10)
+
+
+
+
+
+        self.var_ac = tk.StringVar()
+
+
+
+
+
+        self.var_shield = tk.BooleanVar(value=False)
+
+
+
+
+
+        self.var_score_mode = tk.StringVar(value="Direct")
+
+
+
+
+
+
+
+
+
+
+
+        self.dynamic_choice_vars, self.class_subchoice_vars = {}, {}
+
+
+
+
+
+        self.score_vars = {ab: tk.IntVar(value=10) for ab in ABILITY_INDEX}
+
+
+
+
+
+        self.prof_vars = {cb: tk.BooleanVar(value=False) for _, cb in SKILL_DEFS.values()}
+
+
+
+
+
+        self.prof_checks = {}
+
+
+
+
+
+
+
+
+
+
+
+        self.var_cls_start_eq = tk.BooleanVar(value=False)
+
+
+
+
+
+        self.var_bg_start_eq = tk.BooleanVar(value=False)
+
+
+
+
+
+        self.var_gold_override = tk.StringVar()
+
+
+
+
+
+        self.magic_toggles = {k: tk.BooleanVar(value=(k == "Wondrous Items")) for k in ("Armor", "Weapons", "Ammunition", "Wondrous Items", "Adventuring Gear")}
+
+
+
+
+
+        self.equip_cart = []
+
+
+
+
+
+        self.attune_vars = [tk.StringVar(), tk.StringVar(), tk.StringVar()]
+
+
+
+
+
+        self.selected_spells = []
+
+
+
+
+
+        self.var_align_dd = tk.BooleanVar(value=True)
+
+
+
+
+
+        self.var_align_choice = tk.StringVar(value="True Neutral")
+
+
+
+
+
+        self.var_lang_dd = tk.BooleanVar(value=True)
+
+
+
+
+
+
+
+
+
+
+
+        self._build_topbar()
+
+
+
+
+
+        self.nb = ttk.Notebook(self)
+
+
+
+
+
+        self.nb.pack(fill="both", expand=True, padx=8, pady=6)
+
+
+
+
+
+        self.tabs = [ttk.Frame(self.nb) for _ in range(7)]
+
+
+
+
+
+        titles = ["1. Identity, Species, Background & Class", "2. Stats & Skills", "3. Feats", "4. Equipment & Attunement", "5. Spells", "6. Bio & Persona", "7. Preview"]
+
+
+
+
+
+        for t, title in zip(self.tabs, titles):
+
+
+
+
+
+            self.nb.add(t, text=title)
+
+
+
+
+
+        for fn in (self._build_tab1, self._build_tab2, self._build_tab3, self._build_tab4, self._build_tab5, self._build_tab6, self._build_tab7):
+
+
+            fn()
+
+
+        self._enable_searchable_comboboxes()
+        self._enable_clipboard_menus()
+        self.after(600, self._start_auto_update_check)
+
+
+
+
+
+
+    def _enable_clipboard_menus(self):
+        menu = tk.Menu(self, tearoff=0)
+        menu.add_command(label="Cut", command=lambda: self.focus_get().event_generate("<<Cut>>") if self.focus_get() else None)
+        menu.add_command(label="Copy", command=lambda: self.focus_get().event_generate("<<Copy>>") if self.focus_get() else None)
+        menu.add_command(label="Paste", command=lambda: self.focus_get().event_generate("<<Paste>>") if self.focus_get() else None)
+        menu.add_separator()
+        menu.add_command(label="Select All", command=lambda: self._select_all_widget(self.focus_get()))
+
+        def _popup(e):
+            w = e.widget
+            try:
+                w.focus_set()
+                menu.tk_popup(e.x_root, e.y_root)
+            finally:
+                menu.grab_release()
+
+        for cls in ("Entry", "TEntry", "Text"):
+            self.bind_class(cls, "<Button-3>", _popup, add="+")
+            self.bind_class(cls, "<Control-a>", lambda e: (self._select_all_widget(e.widget), "break")[1], add="+")
+            self.bind_class(cls, "<Control-A>", lambda e: (self._select_all_widget(e.widget), "break")[1], add="+")
+
+    def _select_all_widget(self, w):
+        if isinstance(w, tk.Text):
+            w.tag_add("sel", "1.0", "end-1c")
+        elif hasattr(w, "select_range"):
+            w.select_range(0, "end")
+            w.icursor("end")
+
+    def _enable_searchable_comboboxes(self):
+
+
+        self._ac_pop = tk.Toplevel(self)
+
+
+        self._ac_pop.withdraw()
+
+
+        self._ac_pop.overrideredirect(True)
+
+
+        self._ac_pop.attributes("-topmost", True)
+
+
+        self._ac_list = tk.Listbox(self._ac_pop, font=("Segoe UI", 9), activestyle="dotbox", exportselection=False)
+
+
+        self._ac_list.pack(fill="both", expand=True)
+
+
+        self._ac_target = None
+
+
+
+
+
+        def _hide_pop():
+
+
+            self._ac_pop.withdraw()
+
+
+            self._ac_target = None
+
+
+
+
+
+        def _commit_pick(val):
+
+
+            cb = self._ac_target
+
+
+            _hide_pop()
+
+
+            if cb is not None:
+
+
+                full = getattr(cb, "_full_values", None)
+
+
+                if full is not None:
+
+
+                    cb._is_filtering = True
+
+
+                    cb.configure(values=full)
+
+
+                    cb._is_filtering = False
+
+
+                cb.set(val)
+
+
+                cb.configure(state="readonly")
+
+
+                cb.event_generate("<<ComboboxSelected>>")
+
+
+
+
+
+        def _on_list_click(e):
+
+
+            idx = self._ac_list.nearest(e.y)
+
+
+            if 0 <= idx < self._ac_list.size():
+
+
+                _commit_pick(self._ac_list.get(idx))
+
+
+
+
+
+        self._ac_list.bind("<ButtonRelease-1>", _on_list_click)
+
+
+
+
+
+        def _show_pop(cb, items):
+
+
+            if not items:
+
+
+                _hide_pop()
+
+
+                return
+
+
+            self._ac_target = cb
+
+
+            self._ac_list.delete(0, "end")
+
+
+            for it in items:
+
+
+                self._ac_list.insert("end", it)
+
+
+            self._ac_list.selection_clear(0, "end")
+
+
+            self._ac_list.selection_set(0)
+
+
+            self._ac_list.activate(0)
+
+
+            x = cb.winfo_rootx()
+
+
+            y = cb.winfo_rooty() + cb.winfo_height()
+
+
+            w = max(cb.winfo_width(), 220)
+
+
+            h = min(len(items), 10) * 20 + 4
+
+
+            self._ac_pop.geometry(f"{w}x{h}+{x}+{y}")
+
+
+            self._ac_pop.deiconify()
+
+
+            cb.focus_set()
+
+
+
+
+
+        def _sync_full(cb):
+
+
+            cur = list(cb.cget("values"))
+
+
+            full = getattr(cb, "_full_values", None)
+
+
+            if full is None or (cur and not getattr(cb, "_is_filtering", False) and not cb.get().strip() and cur != full):
+
+
+                cb._full_values = cur
+
+
+            return getattr(cb, "_full_values", cur)
+
+
+
+
+
+        def _on_focus_in(e):
+
+
+            cb = e.widget
+
+
+            if not isinstance(cb, ttk.Combobox) or getattr(cb, "_no_search", False) or str(cb.cget("state")) == "disabled":
+
+
+                return
+
+
+            _sync_full(cb)
+
+
+            cb.configure(state="normal")
+
+
+            cb.selection_range(0, "end")
+
+
+
+
+
+        def _on_key_release(e):
+
+
+            cb = e.widget
+
+
+            if not isinstance(cb, ttk.Combobox) or getattr(cb, "_no_search", False):
+
+
+                return
+
+
+            if e.keysym in ("Left", "Right", "Tab", "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R"):
+
+
+                return
+
+
+            if e.keysym == "Escape":
+
+
+                _hide_pop()
+
+
+                return
+
+
+            if e.keysym in ("Down", "Up") and self._ac_target == cb and self._ac_list.size() > 0:
+
+
+                cur_sel = self._ac_list.curselection()
+
+
+                idx = cur_sel[0] if cur_sel else 0
+
+
+                idx = min(self._ac_list.size() - 1, idx + 1) if e.keysym == "Down" else max(0, idx - 1)
+
+
+                self._ac_list.selection_clear(0, "end")
+
+
+                self._ac_list.selection_set(idx)
+
+
+                self._ac_list.activate(idx)
+
+
+                self._ac_list.see(idx)
+
+
+                return
+
+
+            if e.keysym == "Return":
+
+
+                if self._ac_target == cb and self._ac_list.size() > 0:
+
+
+                    cur_sel = self._ac_list.curselection()
+
+
+                    _commit_pick(self._ac_list.get(cur_sel[0] if cur_sel else 0))
+
+
+                return
+
+
+            full = _sync_full(cb)
+
+
+            q = cb.get().strip().lower()
+
+
+            filtered = [v for v in full if str(v).strip() and q in str(v).lower()] if q else [v for v in full if str(v).strip()]
+
+
+            _show_pop(cb, filtered)
+
+
+
+
+
+        def _on_focus_out(e):
+
+
+            cb = e.widget
+
+
+            if not isinstance(cb, ttk.Combobox) or getattr(cb, "_no_search", False):
+
+
+                return
+
+
+            def _cleanup():
+
+
+                if self.focus_get() != self._ac_list:
+
+
+                    _hide_pop()
+
+
+                    if str(cb.cget("state")) != "disabled":
+
+
+                        cb.configure(state="readonly")
+
+
+            self.after(120, _cleanup)
+
+
+
+
+
+        self.bind_class("TCombobox", "<FocusIn>", _on_focus_in, add="+")
+
+
+        self.bind_class("TCombobox", "<KeyRelease>", _on_key_release, add="+")
+
+
+        self.bind_class("TCombobox", "<FocusOut>", _on_focus_out, add="+")
+
+
+
+
+
+    def _default_repo_url(self):
+        from urllib.parse import urlunsplit
+        return urlunsplit(("https", "github.com", "/".join(["", "myThracer", "5etools_data", "tree", "main", "upstream-data"]), "", ""))
+
+    def _gh_owner_repo(self, url):
+        from urllib.parse import urlsplit
+        parts = [p for p in urlsplit(url.strip()).path.split("/") if p]
+        if "github.com" in url.lower() and len(parts) >= 2:
+            o, r = parts[:2]
+            return o, r.removesuffix(".git")
+        return None
+
+    def _run_reference_sync(self, url=None, pick="", folder="", silent=False, save_sha=""):
+        import importlib.util, json, shutil, ssl, threading, urllib.request, zipfile
+        from pathlib import Path
+        from urllib.parse import urlunsplit
+        from sheet_engine import SCRIPT_DIR, PARENT_DIR
+        s = chr(47)
+        cfg_file = os.path.join(PARENT_DIR, "data_source.json")
+        prog = None
+        if not silent:
+            prog = tk.Toplevel(self)
+            prog.title("Updating Reference Data...")
+            prog.geometry("390x95")
+            prog.transient(self); prog.grab_set(); prog.resizable(False, False)
+            ttk.Label(prog, text="Downloading and rebuilding reference data...\nPlease wait (15-45 seconds).", justify="center").pack(expand=True, padx=16, pady=12)
+            pb = ttk.Progressbar(prog, mode="indeterminate", length=330); pb.pack(pady=(0, 12)); pb.start(12)
+        elif hasattr(self, "lbl_data_sync"):
+            self.lbl_data_sync.configure(text="Syncing reference data...")
+
+        def _worker():
+            tmp_extract, local_pick, resolved_sha = None, pick, save_sha
+            try:
+                if url and url.strip():
+                    dl_url = url.strip()
+                    m_gh = self._gh_owner_repo(dl_url)
+                    if m_gh:
+                        owner, repo = m_gh[0], m_gh[1]
+                        dl_url = urlunsplit(("https", "github.com", f"/{owner}/{repo}/archive/refs/heads/main.zip", "", ""))
+                        if not resolved_sha:
+                            try:
+                                ctx = ssl._create_unverified_context()
+                                api_u = urlunsplit(("https", "api.github.com", f"/repos/{owner}/{repo}/commits/main", "", ""))
+                                req = urllib.request.Request(api_u, headers={"User-Agent": "PersonaSanctum", "Accept": "application/vnd.github+json"})
+                                with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+                                    resolved_sha = json.loads(resp.read().decode("utf-8")).get("sha", "")
+                            except Exception:
+                                pass
+                    tmp_extract = tempfile.mkdtemp(prefix="ps_data_")
+                    local_pick = os.path.join(tmp_extract, "remote_data.zip")
+                    def _dl_stream(u, dst):
+                        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
+                        d_req = urllib.request.Request(u, headers={"User-Agent": "PersonaSanctum"})
+                        with opener.open(d_req, timeout=30) as d_resp, open(dst, "wb") as d_out:
+                            shutil.copyfileobj(d_resp, d_out)
+                    try:
+                        _dl_stream(dl_url, local_pick)
+                    except Exception:
+                        if m_gh:
+                            fb_url = urlunsplit(("https", "github.com", f"/{owner}/{repo}/archive/refs/heads/master.zip", "", ""))
+                            _dl_stream(fb_url, local_pick)
+                        else:
+                            raise
+                src_dir = folder or None
+                if local_pick:
+                    tmp_extract = tmp_extract or tempfile.mkdtemp(prefix="ps_data_")
+                    with zipfile.ZipFile(local_pick, "r") as zf:
+                        zf.extractall(tmp_extract)
+                    for root, dirs, files in os.walk(tmp_extract):
+                        if "spells" in dirs and "class" in dirs and "feats.json" in files:
+                            src_dir = root; break
+                    if not src_dir:
+                        raise RuntimeError("Could not find a valid reference data folder (missing class/, spells/, feats.json).")
+                if not src_dir:
+                    return
+                bundled_se = Path(SCRIPT_DIR) / "shorthand_engine"
+                se_dir = Path(PARENT_DIR) / "user_data"
+                dst_data = se_dir / "reference_data" / "data"
+                dst_data.mkdir(parents=True, exist_ok=True)
+                for root, _, files in os.walk(src_dir):
+                    rel = os.path.relpath(root, src_dir)
+                    target_sub = dst_data if rel == "." else dst_data / rel
+                    target_sub.mkdir(parents=True, exist_ok=True)
+                    for fn in files:
+                        if fn.endswith(".json"):
+                            shutil.copy2(os.path.join(root, fn), target_sub / fn)
+                spec = importlib.util.spec_from_file_location("condensor", str(bundled_se / "condensor.py"))
+                cond_mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(cond_mod)
+                cond_mod.scan_and_export(data_dir=dst_data, registry_path=bundled_se / "registry" / "shorthand_registry.csv", output_dir=se_dir / "output")
+                if url and url.strip():
+                    cfg = json.load(open(cfg_file, "r", encoding="utf-8")) if os.path.isfile(cfg_file) else {}
+                    cfg["url"] = url.strip()
+                    if resolved_sha: cfg["last_sha"] = resolved_sha
+                    json.dump(cfg, open(cfg_file, "w", encoding="utf-8"), indent=2)
+                def _done():
+                    if prog and prog.winfo_exists(): prog.destroy()
+                    self.db = PersonaDatabase(); self.on_core_change()
+                    if hasattr(self, "lbl_data_sync"): self.lbl_data_sync.configure(text="Data: Up to date")
+                    if not silent: messagebox.showinfo("Data Updated", "Reference JSONs imported, condensed CSVs rebuilt, and database reloaded!", parent=self)
+                self.after(0, _done)
+            except Exception as wex:
+                import traceback
+                err_txt = f"{wex}\n\n{traceback.format_exc()}"
+                def _fail():
+                    if prog and prog.winfo_exists(): prog.destroy()
+                    if silent:
+                        if hasattr(self, "lbl_data_sync"): self.lbl_data_sync.configure(text=f"Sync failed: {wex}")
+                        return
+                    edlg = tk.Toplevel(self); edlg.title("Update Failed"); edlg.geometry("680x420"); edlg.transient(self); edlg.grab_set()
+                    st = scrolledtext.ScrolledText(edlg, wrap="word", font=("Consolas", 9)); st.pack(fill="both", expand=True, padx=10, pady=(10, 6)); st.insert("1.0", err_txt)
+                    brow = ttk.Frame(edlg); brow.pack(fill="x", padx=10, pady=(0, 10))
+                    ttk.Button(brow, text="Copy Error to Clipboard", command=lambda: (self.clipboard_clear(), self.clipboard_append(err_txt))).pack(side="left")
+                    ttk.Button(brow, text="Close", command=edlg.destroy).pack(side="right")
+                self.after(0, _fail)
+            finally:
+                if tmp_extract: shutil.rmtree(tmp_extract, ignore_errors=True)
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _start_auto_update_check(self):
+        import json, ssl, threading, urllib.request
+        from urllib.parse import urlunsplit
+        from sheet_engine import PARENT_DIR
+        s = chr(47)
+        cfg_file = os.path.join(PARENT_DIR, "data_source.json")
+        cfg = json.load(open(cfg_file, "r", encoding="utf-8")) if os.path.isfile(cfg_file) else {}
+        if cfg.get("auto_update") is False: return
+        url = (cfg.get("url") or self._default_repo_url()).strip()
+        if "github.com" in url and f"https:{s}{s}" not in url: url = self._default_repo_url()
+        last_sha = cfg.get("last_sha", "")
+        if hasattr(self, "lbl_data_sync"): self.lbl_data_sync.configure(text="Checking for data updates...")
+        def _check():
+            try:
+                ctx = ssl._create_unverified_context()
+                m_gh = self._gh_owner_repo(url)
+                if m_gh:
+                    owner, repo = m_gh
+                    api_u = urlunsplit(("https", "api.github.com", f"/repos/{owner}/{repo}/commits/main", "", ""))
+                    req = urllib.request.Request(api_u, headers={"User-Agent": "PersonaSanctum", "Accept": "application/vnd.github+json"})
+                    with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+                        remote_sha = json.loads(resp.read().decode("utf-8")).get("sha", "")
+                    if remote_sha and remote_sha == last_sha:
+                        self.after(0, lambda: self.lbl_data_sync.configure(text="Data: Up to date") if hasattr(self, "lbl_data_sync") else None); return
+                    self.after(0, lambda: self._run_reference_sync(url=url, silent=True, save_sha=remote_sha))
+                elif not last_sha:
+                    self.after(0, lambda: self._run_reference_sync(url=url, silent=True))
+                else:
+                    self.after(0, lambda: self.lbl_data_sync.configure(text="Data: Up to date") if hasattr(self, "lbl_data_sync") else None)
+            except Exception as cex:
+                msg = f"Sync check failed: {cex}"
+                self.after(0, lambda m=msg: self.lbl_data_sync.configure(text=m) if hasattr(self, "lbl_data_sync") else None)
+        threading.Thread(target=_check, daemon=True).start()
+
+    def update_reference_data(self):
+        import json
+        from urllib.parse import urlunsplit
+        from sheet_engine import PARENT_DIR
+        cfg_file = os.path.join(PARENT_DIR, "data_source.json")
+        saved_url = (json.load(open(cfg_file, "r", encoding="utf-8")).get("url") if os.path.isfile(cfg_file) else None) or self._default_repo_url()
+        dlg = tk.Toplevel(self); dlg.title("Update Reference Data"); dlg.transient(self); dlg.grab_set(); dlg.resizable(False, False)
+        ttk.Label(dlg, text="Enter a GitHub repo or .zip archive URL (or leave blank to browse locally):").pack(anchor="w", padx=12, pady=(12, 4))
+        url_var = tk.StringVar(value=saved_url)
+        ent = ttk.Entry(dlg, textvariable=url_var, width=68); ent.pack(padx=12, pady=4); ent.focus_set(); ent.select_range(0, "end")
+        res = {"val": None}
+        brow = ttk.Frame(dlg); brow.pack(fill="x", padx=12, pady=(6, 12))
+        ttk.Button(brow, text="OK", width=10, command=lambda: (res.update(val=url_var.get()), dlg.destroy())).pack(side="right", padx=(6, 0))
+        ttk.Button(brow, text="Cancel", width=10, command=dlg.destroy).pack(side="right")
+        dlg.bind("<Return>", lambda e: (res.update(val=url_var.get()), dlg.destroy())); dlg.bind("<Escape>", lambda e: dlg.destroy())
+        self.wait_window(dlg)
+        if res["val"] is None: return
+        if res["val"].strip(): self._run_reference_sync(url=res["val"].strip(), silent=False); return
+        pick = filedialog.askopenfilename(title="Select Reference Data (.zip) or Cancel to Select a Folder", filetypes=[("ZIP Archives", "*.zip"), ("All Files", "*.*")], parent=self)
+        if pick: self._run_reference_sync(pick=pick, silent=False); return
+        folder = filedialog.askdirectory(title="Select Reference Data Folder (containing class/, spells/, feats.json)", parent=self)
+        if folder: self._run_reference_sync(folder=folder, silent=False)
+
+    def _build_topbar(self):
+
+
+
+
+
+        bar = ttk.Frame(self)
+
+
+
+
+
+        bar.pack(fill="x", padx=10, pady=6)
+
+
+
+
+
+        ttk.Label(bar, text="Persona Sanctum", font=("Segoe UI", 12, "bold")).pack(side="left")
+
+
+
+
+
+        ttk.Label(bar, text="Text Condensation:").pack(side="left", padx=(24, 4))
+
+
+
+
+
+        for mode in ("Full Text", "Condensed", "Max Shorthand"):
+
+
+
+
+
+            ttk.Radiobutton(bar, text=mode, variable=self.var_condense, value=mode, command=self.on_core_change).pack(side="left", padx=4)
+        ttk.Button(bar, text="Update Reference Data", command=self.update_reference_data).pack(side="left", padx=(18, 4))
+        self.lbl_data_sync = ttk.Label(bar, text="", font=("Segoe UI", 8, "italic"), foreground="#555555")
+        self.lbl_data_sync.pack(side="left", padx=(4, 4))
+
+
+
+
+
+        ttk.Button(bar, text="Export Persona PDF", command=self.export_pdf).pack(side="right", padx=4)
+
+
+
+
+
+        ttk.Button(bar, text="Refresh Preview", command=self.refresh_preview).pack(side="right", padx=4)
+
+
+
+
+
+
+
+
+
+
+
+    def _build_tab1(self):
+
+
+
+
+
+        left = ttk.Frame(self.tabs[0], padding=8)
+
+
+
+
+
+        left.pack(side="left", fill="both", expand=True)
+
+
+
+
+
+        right = ttk.LabelFrame(self.tabs[0], text="Species, Background, Class & Choice Reference", padding=8)
+
+
+
+
+
+        right.pack(side="right", fill="both", expand=True, padx=6, pady=6)
+
+
+
+
+
+        self.txt_ref = scrolledtext.ScrolledText(right, wrap="word", font=("Segoe UI", 9))
+
+
+
+
+
+        self.txt_ref.pack(fill="both", expand=True)
+
+
+
+
+
+
+
+
+
+
+
+        top_cols = ttk.Frame(left)
+
+
+
+
+
+        top_cols.pack(fill="x", pady=2)
+
+
+
+
+
+        col1 = ttk.LabelFrame(top_cols, text="Identity, Species & Background", padding=8)
+
+
+
+
+
+        col1.pack(side="left", fill="both", expand=True, padx=(0, 4))
+
+
+
+
+
+        col2 = ttk.LabelFrame(top_cols, text="Class & Subclass", padding=8)
+
+
+
+
+
+        col2.pack(side="left", fill="both", expand=True, padx=(4, 0))
+
+
+
+
+
+
+
+
+
+
+
+        ttk.Label(col1, text="Level (1-20):").grid(row=0, column=0, sticky="w", pady=3)
+
+
+
+
+
+        ttk.Spinbox(col1, from_=1, to=20, textvariable=self.var_level, width=8, command=self.on_core_change).grid(row=0, column=1, sticky="w", pady=3)
+
+
+
+
+
+        ttk.Label(col1, text="Persona Name:").grid(row=1, column=0, sticky="w", pady=3)
+
+
+
+
+
+        ttk.Entry(col1, textvariable=self.var_name, width=26).grid(row=1, column=1, sticky="w", pady=3)
+
+
+
+
+
+        ttk.Label(col1, text="Species:").grid(row=2, column=0, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_species = ttk.Combobox(col1, textvariable=self.var_species, values=self.db.species_list, state="readonly", width=24)
+
+
+
+
+
+        self.cb_species.grid(row=2, column=1, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_species.bind("<<ComboboxSelected>>", lambda e: self.on_core_change())
+
+
+
+
+
+        self.frm_species_sub = ttk.Frame(col1)
+
+
+
+
+
+        self.frm_species_sub.grid(row=3, column=0, columnspan=2, sticky="ew", pady=2)
+
+
+
+
+
+        ttk.Label(col1, text="Background:").grid(row=4, column=0, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_bg = ttk.Combobox(col1, textvariable=self.var_bg, values=["Custom Background (2024 DMG)"] + self.db.backgrounds_list, state="readonly", width=24)
+
+
+
+
+
+        self.cb_bg.grid(row=4, column=1, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_bg.bind("<<ComboboxSelected>>", lambda e: self.on_core_change())
+
+
+
+
+
+
+
+
+
+
+
+        self.frm_custom_bg = ttk.LabelFrame(col1, text="Custom Background (2024 DMG)", padding=6)
+
+
+
+
+
+        self.frm_custom_bg.grid(row=5, column=0, columnspan=2, sticky="ew", pady=4)
+
+
+
+
+
+        self.frm_custom_bg.grid_remove()
+
+
+
+
+
+        origin_names = sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"])
+
+
+
+
+
+        ttk.Label(self.frm_custom_bg, text="Origin Feat:").grid(row=0, column=0, sticky="w")
+
+
+
+
+
+        cb_cf = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_feat, values=origin_names, state="readonly", width=22)
+
+
+
+
+
+        cb_cf.grid(row=0, column=1, sticky="w", padx=4)
+
+
+
+
+
+        cb_cf.bind("<<ComboboxSelected>>", lambda e: self.sync_origin_feat())
+
+
+
+
+
+        asi_mode_frm = ttk.Frame(self.frm_custom_bg)
+
+
+        asi_mode_frm.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 2))
+
+
+        ttk.Label(asi_mode_frm, text="Ability Increases:").pack(side="left")
+
+
+        for am in ("+2 / +1", "+1 / +1 / +1"):
+
+
+            ttk.Radiobutton(asi_mode_frm, text=am, variable=self.var_custom_asi_mode, value=am, command=self.on_custom_asi_change).pack(side="left", padx=4)
+
+
+        self.lbl_casi1 = ttk.Label(self.frm_custom_bg, text="+2 Ability:")
+
+
+        self.lbl_casi1.grid(row=2, column=0, sticky="w")
+
+
+        self.cb_casi1 = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_asi1, values=list(ABILITY_INDEX), state="readonly", width=15)
+
+
+        self.cb_casi1.grid(row=2, column=1, sticky="w", padx=4, pady=1)
+
+
+        self.cb_casi1.bind("<<ComboboxSelected>>", lambda e: self.on_custom_asi_change())
+
+
+        ttk.Label(self.frm_custom_bg, text="+1 Ability:").grid(row=3, column=0, sticky="w")
+
+
+        self.cb_casi2 = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_asi2, values=list(ABILITY_INDEX), state="readonly", width=15)
+
+
+        self.cb_casi2.grid(row=3, column=1, sticky="w", padx=4, pady=1)
+
+
+        self.cb_casi2.bind("<<ComboboxSelected>>", lambda e: self.on_custom_asi_change())
+
+
+        self.lbl_casi3 = ttk.Label(self.frm_custom_bg, text="+1 Ability:")
+
+
+        self.cb_casi3 = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_asi3, values=list(ABILITY_INDEX), state="readonly", width=15)
+
+
+        self.cb_casi3.bind("<<ComboboxSelected>>", lambda e: self.on_custom_asi_change())
+
+
+
+
+
+        ttk.Label(col2, text="Class:").grid(row=0, column=0, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_class = ttk.Combobox(col2, textvariable=self.var_class, values=self.db.classes, state="readonly", width=26)
+
+
+
+
+
+        self.cb_class.grid(row=0, column=1, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_class.bind("<<ComboboxSelected>>", lambda e: self.on_core_change(reset_choices=True))
+
+
+
+
+
+        ttk.Label(col2, text="Subclass:").grid(row=1, column=0, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_subclass = ttk.Combobox(col2, textvariable=self.var_subclass, state="readonly", width=26)
+
+
+
+
+
+        self.cb_subclass.grid(row=1, column=1, sticky="w", pady=3)
+
+
+
+
+
+        self.cb_subclass.bind("<<ComboboxSelected>>", lambda e: self.on_core_change())
+
+
+
+
+
+
+
+
+
+
+
+        ch_box = ttk.LabelFrame(left, text="Class & Subclass Feature Choices (Ordered by Level 1-20)", padding=6)
+
+
+
+
+
+        ch_box.pack(fill="both", expand=True, pady=(8, 0))
+
+
+
+
+
+        ch_canvas = tk.Canvas(ch_box, highlightthickness=0)
+
+
+
+
+
+        ch_scroll = ttk.Scrollbar(ch_box, orient="vertical", command=ch_canvas.yview)
+
+
+
+
+
+        self.frm_dynamic_choices = ttk.Frame(ch_canvas)
+
+
+        self.frm_class_subchoices = ttk.Frame(self.frm_dynamic_choices)
+
+
+
+
+
+        self.frm_dynamic_choices.bind("<Configure>", lambda e: ch_canvas.configure(scrollregion=ch_canvas.bbox("all")))
+
+
+
+
+
+        ch_canvas.create_window((0, 0), window=self.frm_dynamic_choices, anchor="nw")
+
+
+
+
+
+        ch_canvas.configure(yscrollcommand=ch_scroll.set)
+
+
+
+
+
+        ch_canvas.pack(side="left", fill="both", expand=True)
+
+
+
+
+
+        ch_scroll.pack(side="right", fill="y")
+
+
+
+
+
+
+
+
+
+
+
+    def _build_tab2(self):
+
+
+        frm = ttk.Frame(self.tabs[1], padding=10)
+
+
+        frm.pack(fill="both", expand=True)
+
+
+        ab_box = ttk.LabelFrame(frm, text="Ability Scores & Vitals", padding=8)
+
+
+        ab_box.pack(fill="x", pady=4)
+
+
+        mode_row = ttk.Frame(ab_box)
+
+
+        mode_row.pack(fill="x", pady=2)
+
+
+        for m in ("Direct", "Point Buy (27)", "Standard Array", "4d6 Drop Low"):
+
+
+            ttk.Radiobutton(mode_row, text=m, variable=self.var_score_mode, value=m, command=self.on_score_mode_change).pack(side="left", padx=6)
+
+
+        self.btn_roll_pool = ttk.Button(mode_row, text="Roll 4d6 Drop Lowest", command=self.roll_4d6_pool)
+
+
+        self.lbl_pb = ttk.Label(ab_box, text="Direct Entry: Enter base scores (3-20) directly.")
+
+
+        self.lbl_pb.pack(anchor="w", pady=(2, 2))
+
+
+        self.rolled_pool = list((15, 14, 13, 12, 10, 8))
+
+
+        self.assign_vars = {ab: tk.StringVar(value="") for ab in ABILITY_INDEX}
+
+
+        self.score_spins, self.assign_combos, self.final_score_lbls = {}, {}, {}
+
+
+        grid_ab = ttk.Frame(ab_box)
+
+
+        grid_ab.pack(fill="x", pady=4)
+
+
+        for idx, ab in enumerate(ABILITY_INDEX):
+
+
+            ttk.Label(grid_ab, text=ab[:3].upper()).grid(row=0, column=idx, padx=10)
+
+
+            sp = ttk.Spinbox(grid_ab, from_=3, to=20, textvariable=self.score_vars[ab], width=6, command=self.on_direct_or_pb_spin)
+
+
+            sp.grid(row=1, column=idx, padx=10)
+
+
+            sp.bind("<FocusOut>", lambda e: self.on_direct_or_pb_spin())
+
+
+            sp.bind("<Return>", lambda e: self.on_direct_or_pb_spin())
+
+
+            self.score_spins[ab] = sp
+
+
+            cb = ttk.Combobox(grid_ab, textvariable=self.assign_vars[ab], state="readonly", width=7)
+
+
+            cb.grid(row=2, column=idx, padx=10, pady=(3, 0))
+
+
+            cb.bind("<<ComboboxSelected>>", lambda e, a=ab: self.on_pool_assign(a))
+
+
+            cb.grid_remove()
+
+
+            cb._no_search = True
+
+
+            self.assign_combos[ab] = cb
+
+
+            flbl = ttk.Label(grid_ab, text="Final: 10 (+0)", font=("Segoe UI", 8, "bold"))
+
+
+            flbl.grid(row=3, column=idx, padx=10, pady=(4, 0))
+
+
+            self.final_score_lbls[ab] = flbl
+
+
+        vit = ttk.Frame(ab_box)
+
+
+        vit.pack(fill="x", pady=4)
+
+
+        ttk.Label(vit, text="Max HP:").pack(side="left")
+
+
+        ttk.Spinbox(vit, from_=1, to=999, textvariable=self.var_hp, width=6).pack(side="left", padx=4)
+
+
+        ttk.Button(vit, text="Roll Hit Dice HP", command=self.roll_hit_die_hp).pack(side="left", padx=4)
+
+
+        ttk.Button(vit, text="Avg HP", command=self.avg_hit_die_hp).pack(side="left", padx=2)
+
+
+        ttk.Label(vit, text="AC Override:").pack(side="left", padx=(14, 0))
+
+
+        ttk.Entry(vit, textvariable=self.var_ac, width=5).pack(side="left", padx=4)
+
+
+        ttk.Checkbutton(vit, text="Shield (+2)", variable=self.var_shield).pack(side="left", padx=6)
+
+
+        sk_frame = ttk.LabelFrame(frm, text="Saving Throws (Class-Locked) & Skills", padding=8)
+
+
+        sk_frame.pack(fill="both", expand=True, pady=6)
+
+
+        self.lbl_skill_rules = ttk.Label(sk_frame, text="Select Class & Background to highlight allowed skills.", font=("Segoe UI", 8, "italic"))
+
+
+        self.lbl_skill_rules.grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
+
+
+        for idx, (sk_key, (_, cb_name)) in enumerate(SKILL_DEFS.items()):
+
+
+            r, c = divmod(idx, 4)
+
+
+            chk = ttk.Checkbutton(sk_frame, text=SKILL_LABELS[sk_key], variable=self.prof_vars[cb_name])
+
+
+            if cb_name in SAVE_CBS:
+
+
+                chk.configure(state="disabled")
+
+
+            chk.grid(row=r + 1, column=c, sticky="w", padx=8, pady=2)
+
+
+            self.prof_checks[cb_name] = chk
+
+
+
+
+
+    def _build_tab3(self):
+
+
+        left, right = ttk.Frame(self.tabs[2], padding=8), ttk.LabelFrame(self.tabs[2], text="Feat Description", padding=8)
+
+
+        left.pack(side="left", fill="both", expand=True)
+
+
+        right.pack(side="right", fill="both", expand=True, padx=6, pady=6)
+
+
+        self.txt_feat_desc = scrolledtext.ScrolledText(right, wrap="word", font=("Segoe UI", 9))
+
+
+        self.txt_feat_desc.pack(fill="both", expand=True)
+
+
+        ft_frame = ttk.LabelFrame(left, text="Feats by Tier & Unlock Progression", padding=8)
+
+
+        ft_frame.pack(fill="x", pady=6)
+
+
+        self.feat_vars, self.feat_combos, self.feat_tier_lbls, self.feat_choice_vars = {}, {}, {}, {}
+
+
+        for r_idx, tier in enumerate(("Origin Feat", "General Feat", "Fighting Style Feat", "Epic Boon Feat")):
+
+
+            lbl = ttk.Label(ft_frame, text=f"{tier}:", width=26)
+
+
+            lbl.grid(row=r_idx, column=0, sticky="w", pady=5)
+
+
+            self.feat_tier_lbls[tier], v = lbl, tk.StringVar()
+
+
+            self.feat_vars[tier] = v
+
+
+            cb = ttk.Combobox(ft_frame, textvariable=v, values=[""] + sorted(r["Name"] for r in self.db.feats_by_tier[tier]), state="readonly", width=32)
+
+
+            cb.grid(row=r_idx, column=1, sticky="w", padx=6, pady=5)
+
+
+            cb.bind("<<ComboboxSelected>>", lambda e, t=tier: self.on_feat_selected(t))
+
+
+            self.feat_combos[tier] = cb
+
+
+        self.frm_feat_choices = ttk.LabelFrame(left, text="Feat Choices (Ability Increases, Spells & Skills)", padding=8)
+
+
+        self.frm_feat_choices.pack(fill="both", expand=True, pady=6)
+
+
+
+
+
+    def _build_tab4(self):
+
+
+
+
+
+        left, right = ttk.Frame(self.tabs[3], padding=8), ttk.Frame(self.tabs[3], padding=8)
+
+
+
+
+
+        left.pack(side="left", fill="both", expand=True)
+
+
+
+
+
+        right.pack(side="right", fill="both", expand=True)
+
+
+
+
+
+        top_eq = ttk.LabelFrame(left, text="Starting Equipment & Gold Wallet", padding=6)
+
+
+
+
+
+        top_eq.pack(fill="x", pady=4)
+
+
+
+
+
+        ttk.Checkbutton(top_eq, text="Populate Class Starting Equipment", variable=self.var_cls_start_eq, command=self.apply_starting_gear).pack(anchor="w")
+
+
+
+
+
+        ttk.Checkbutton(top_eq, text="Populate Background Starting Equipment", variable=self.var_bg_start_eq, command=self.apply_starting_gear).pack(anchor="w")
+
+
+
+
+
+        g_row = ttk.Frame(top_eq)
+
+
+
+
+
+        g_row.pack(fill="x", pady=3)
+
+
+
+
+
+        self.lbl_gold = ttk.Label(g_row, text="Gold Wallet: 100.00 GP", font=("Segoe UI", 9, "bold"))
+
+
+
+
+
+        self.lbl_gold.pack(side="left")
+
+
+
+
+
+        ttk.Label(g_row, text="Custom GP:").pack(side="left", padx=(12, 2))
+
+
+
+
+
+        ttk.Entry(g_row, textvariable=self.var_gold_override, width=7).pack(side="left")
+
+
+
+
+
+        ttk.Button(g_row, text="Set", command=self.recalc_gold).pack(side="left", padx=4)
+
+
+
+
+
+        cat_box = ttk.LabelFrame(left, text="Add Equipment by Category", padding=6)
+
+
+
+
+
+        cat_box.pack(fill="x", pady=4)
+
+
+
+
+
+        self.eq_combos = {}
+
+
+
+
+
+        for r_idx, cat in enumerate(["Armor", "Weapons", "Ammunition", "Wondrous Items", "Adventuring Gear"]):
+
+
+
+
+
+            ttk.Label(cat_box, text=f"{cat}:").grid(row=r_idx, column=0, sticky="w", pady=3)
+
+
+
+
+
+            cb = ttk.Combobox(cat_box, state="readonly", width=34)
+
+
+
+
+
+            cb.grid(row=r_idx, column=1, padx=4, pady=3)
+
+
+
+
+
+            cb.bind("<<ComboboxSelected>>", lambda e, c=cat: self.on_eq_select(c))
+
+
+
+
+
+            self.eq_combos[cat] = cb
+
+
+
+
+
+            ttk.Checkbutton(cat_box, text="Magical", variable=self.magic_toggles[cat], command=lambda c=cat: self.refresh_eq_dropdown(c)).grid(row=r_idx, column=2, padx=4)
+
+
+
+
+
+            ttk.Button(cat_box, text="Add", width=6, command=lambda c=cat: self.add_equipment(c)).grid(row=r_idx, column=3, padx=2)
+
+
+
+
+
+            self.refresh_eq_dropdown(cat)
+
+
+
+
+
+        self.eq_combos["Ammunition"].configure(state="disabled")
+
+
+
+
+
+        att_box = ttk.LabelFrame(left, text="Attunement Slots (Populated from Equipment List)", padding=6)
+
+
+
+
+
+        att_box.pack(fill="x", pady=4)
+
+
+
+
+
+        self.attune_combos = [ttk.Combobox(att_box, textvariable=self.attune_vars[i], state="readonly", width=36) for i in range(3)]
+
+
+
+
+
+        for i, acb in enumerate(self.attune_combos):
+
+
+
+
+
+            ttk.Label(att_box, text=f"Slot {i+1}:").grid(row=i, column=0, sticky="w", pady=2)
+
+
+
+
+
+            acb.grid(row=i, column=1, padx=4, pady=2)
+
+
+
+
+
+        desc_box, list_box = ttk.LabelFrame(right, text="Item Description", padding=6), ttk.LabelFrame(right, text="Persona Equipment List", padding=6)
+
+
+
+
+
+        desc_box.pack(fill="both", expand=True, pady=(0, 4))
+
+
+
+
+
+        list_box.pack(fill="both", expand=True, pady=(4, 0))
+
+
+
+
+
+        self.txt_eq_desc, self.lst_equip = scrolledtext.ScrolledText(desc_box, height=11, wrap="word", font=("Segoe UI", 9)), tk.Listbox(list_box, height=11)
+
+
+
+
+
+        self.txt_eq_desc.pack(fill="both", expand=True)
+
+
+
+
+
+        self.lst_equip.pack(fill="both", expand=True)
+
+
+
+
+
+        ttk.Button(list_box, text="Remove Selected Item", command=self.remove_equipment).pack(anchor="e", pady=4)
+
+
+
+
+
+
+
+
+
+
+
+    def _build_tab5(self):
+
+
+
+
+
+        left, right = ttk.Frame(self.tabs[4], padding=8), ttk.LabelFrame(self.tabs[4], text="Spell Description", padding=8)
+
+
+
+
+
+        left.pack(side="left", fill="both", expand=True)
+
+
+
+
+
+        right.pack(side="right", fill="both", expand=True, padx=6, pady=6)
+
+
+
+
+
+        self.txt_spell_desc = scrolledtext.ScrolledText(right, wrap="word", font=("Segoe UI", 9))
+
+
+
+
+
+        self.txt_spell_desc.pack(fill="both", expand=True)
+
+
+
+
+
+        src_box = ttk.LabelFrame(left, text="Spells by Source (Species, Feats, Class & Subclass)", padding=6)
+
+
+
+
+
+        src_box.pack(fill="x", pady=4)
+
+
+
+
+
+        self.lbl_auto_spells = ttk.Label(src_box, text="Select Class & Level to filter unlocked class spells.", wraplength=520, justify="left")
+
+
+
+
+
+        self.lbl_auto_spells.pack(anchor="w", pady=4)
+
+
+
+
+
+        add_box = ttk.LabelFrame(left, text="Add Prepared / Known Spell (Filtered by Class & Level)", padding=6)
+
+
+
+
+
+        add_box.pack(fill="both", expand=True, pady=4)
+
+
+
+
+
+        self.cb_spell = ttk.Combobox(add_box, state="readonly", width=38)
+
+
+
+
+
+        self.cb_spell.pack(anchor="w", pady=3)
+
+
+
+
+
+        self.cb_spell.bind("<<ComboboxSelected>>", lambda e: self.show_spell_desc(self.cb_spell.get()))
+
+
+
+
+
+        ttk.Button(add_box, text="Add Spell to Sheet", command=self.add_spell).pack(anchor="w", pady=2)
+
+
+
+
+
+        self.lst_spells = tk.Listbox(add_box, height=14)
+
+
+
+
+
+        self.lst_spells.pack(fill="both", expand=True, pady=4)
+
+
+
+
+
+        self.lst_spells.bind("<<ListboxSelect>>", lambda e: self.on_spell_list_select())
+
+
+
+
+
+        ttk.Button(add_box, text="Remove Selected Spell", command=self.remove_spell).pack(anchor="e")
+
+
+
+
+
+
+
+
+
+
+
+    def _build_tab6(self):
+
+
+
+
+
+        frm = ttk.Frame(self.tabs[5], padding=10)
+
+
+
+
+
+        frm.pack(fill="both", expand=True)
+
+
+
+
+
+        ttk.Label(frm, text="Appearance (Template Box: 184 x 70 pt - ~7 lines)").pack(anchor="w")
+
+
+
+
+
+        self.txt_appear = tk.Text(frm, width=42, height=6, wrap="word", font=("Consolas", 9))
+
+
+
+
+
+        self.txt_appear.pack(anchor="w", pady=(2, 8))
+
+
+
+
+
+        ttk.Label(frm, text="Backstory & Personality (Template Box: 184 x 142 pt - ~15 lines)").pack(anchor="w")
+
+
+
+
+
+        self.txt_backstory = tk.Text(frm, width=42, height=13, wrap="word", font=("Consolas", 9))
+
+
+
+
+
+        self.txt_backstory.pack(anchor="w", pady=(2, 8))
+
+
+
+
+
+        al_row, lg_row = ttk.Frame(frm), ttk.Frame(frm)
+
+
+
+
+
+        al_row.pack(anchor="w", pady=4)
+
+
+
+
+
+        lg_row.pack(anchor="w", pady=4)
+
+
+
+
+
+        ttk.Checkbutton(al_row, text="Alignment Dropdown (Uncheck for Custom Text):", variable=self.var_align_dd, command=self.toggle_bio_inputs).pack(side="left")
+
+
+
+
+
+        self.cb_align, self.ent_align = ttk.Combobox(al_row, textvariable=self.var_align_choice, values=ALIGNMENTS, state="readonly", width=24), ttk.Entry(al_row, width=32)
+
+
+
+
+
+        self.cb_align.pack(side="left", padx=6)
+
+
+
+
+
+        ttk.Checkbutton(lg_row, text="Languages Dropdown (Uncheck for Custom Text):", variable=self.var_lang_dd, command=self.toggle_bio_inputs).pack(side="left")
+
+
+
+
+
+        self.cb_lang, self.btn_add_lang = ttk.Combobox(lg_row, values=LANGUAGES_2024, state="readonly", width=22), ttk.Button(lg_row, text="Add Language", command=self.add_language)
+
+
+
+
+
+        self.cb_lang.pack(side="left", padx=6)
+
+
+
+
+
+        self.btn_add_lang.pack(side="left")
+
+
+
+
+
+        self.txt_langs = tk.Text(frm, width=42, height=3, wrap="word", font=("Consolas", 9))
+
+
+
+
+
+        self.txt_langs.insert("1.0", "Common")
+
+
+
+
+
+        self.txt_langs.pack(anchor="w", pady=4)
+
+
+
+
+
+    def _build_tab7(self):
+
+
+
+
+
+        top = ttk.Frame(self.tabs[6], padding=6)
+
+
+
+
+
+        top.pack(fill="x")
+
+
+
+
+
+        ttk.Button(top, text="Render Preview", command=self.refresh_preview).pack(side="left", padx=4)
+
+
+
+
+
+        ttk.Button(top, text="Pop Out Preview Window", command=self.popout_preview).pack(side="left", padx=4)
+
+
+
+
+
+        self.preview_canvas = tk.Canvas(self.tabs[6], bg="#2b2b2b")
+
+
+
+
+
+        self.preview_canvas.pack(fill="both", expand=True, padx=8, pady=8)
+
+
+
+
+
+
+
+
+
+
+
+    def refresh_reference_pane(self):
+
+
+        cls_name, lvl, cmode = self.var_class.get(), self.var_level.get(), self.var_condense.get()
+
+
+        sp, bg = self.var_species.get(), self.var_bg.get()
+
+
+        ref_parts = [
+
+
+            f"=== {lbl}: {key} ===\n{format_reference_text(r, cmode)}\n"
+
+
+            for lbl, key in [("Species", sp), ("Background", bg)]
+
+
+            for r in self.db.sb_cond
+
+
+            if r.get("Name", "").strip().lower() == key.lower()
+
+
+        ]
+
+
+        chosen_by_feat = {}
+
+
+        for lbl, var in self.dynamic_choice_vars.items():
+
+
+            val = var.get().strip()
+
+
+            if val:
+
+
+                base_feat = lbl.split("] ", 1).pop(-1).split(" (#", 1).pop(0).strip().lower()
+
+
+                chosen_by_feat.setdefault(base_feat, []).append(val)
+
+
+        matched_keys = set()
+
+
+        for r in self.db.get_auto_class_features(cls_name, self.var_subclass.get(), lvl):
+
+
+            fname = r["Name"].strip()
+
+
+            fkey = fname.lower()
+
+
+            if fkey in chosen_by_feat:
+
+
+                matched_keys.add(fkey)
+
+
+                picks = chosen_by_feat[fkey]
+
+
+                blocks = []
+
+
+                for p in picks:
+
+
+                    prow = self.db.get_choice_row(p)
+
+
+                    pbody = format_reference_text(prow, cmode) if prow else ""
+
+
+                    blocks.append(f"{p}: {pbody}" if len(picks) > 1 else pbody)
+
+
+                header = f"[{r.get('Level', '')}] {fname} - {', '.join(picks)}"
+
+
+                ref_parts.append(f"{header}\n" + "\n".join(blocks) + "\n")
+
+
+            else:
+
+
+                ref_parts.append(f"[{r.get('Level', '')}] {fname}\n{format_reference_text(r, cmode)}\n")
+
+
+        for lbl, var in self.dynamic_choice_vars.items():
+
+
+            val = var.get().strip()
+
+
+            base_feat = lbl.split("] ", 1).pop(-1).split(" (#", 1).pop(0).strip().lower()
+
+
+            if val and base_feat not in matched_keys:
+
+
+                prow = self.db.get_choice_row(val)
+
+
+                pbody = format_reference_text(prow, cmode) if prow else ""
+
+
+                ref_parts.append(f"=== {lbl}: {val} ===\n{pbody}\n")
+
+
+        self.txt_ref.delete("1.0", "end")
+
+
+        self.txt_ref.insert("1.0", "\n".join(ref_parts))
+
+
+
+
+
+    def rebuild_class_subchoices(self):
+
+
+        if not hasattr(self, "frm_dynamic_choices"):
+
+
+            return
+
+
+        prev = {k: v.get() for k, v in getattr(self, "class_subchoice_vars", {}).items()}
+
+
+        for w in list(self.frm_dynamic_choices.winfo_children()):
+
+
+            if getattr(w, "_is_subchoice", False):
+
+
+                w.destroy()
+
+
+        self.class_subchoice_vars = {}
+
+
+        r_idx = len(self.frm_dynamic_choices.winfo_children())
+
+
+        for parent_lbl, pvar in self.dynamic_choice_vars.items():
+
+
+            pval = pvar.get().strip()
+
+
+            for sub in self.db.get_class_subchoices(pval):
+
+
+                fk = f"{parent_lbl}::{sub['key']}"
+
+
+                opts = [""] + sub["options"]
+
+
+                v = tk.StringVar(value=prev.get(fk, "") if prev.get(fk, "") in opts else "")
+
+
+                self.class_subchoice_vars[fk] = v
+
+
+                l = ttk.Label(self.frm_dynamic_choices, text=f"   -> {sub['label']}")
+
+
+                l._is_subchoice = True
+
+
+                l.grid(row=r_idx, column=0, sticky="w", pady=2, padx=(8, 8))
+
+
+                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=34)
+
+
+                cb._is_subchoice = True
+
+
+                cb.grid(row=r_idx, column=1, sticky="w", pady=2)
+
+
+                cb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
+
+
+                r_idx += 1
+
+
+        self.on_class_subchoice_changed()
+
+
+
+
+
+    def on_class_subchoice_changed(self):
+
+
+        for fk, var in getattr(self, "class_subchoice_vars", {}).items():
+
+
+            val = var.get().strip()
+
+
+            if "::scholar_exp" in fk and val.lower() in SKILL_NAME_TO_CB:
+
+
+                self.prof_vars[SKILL_NAME_TO_CB[val.lower()]].set(True)
+
+
+        for cat in ("Armor", "Weapons"):
+
+
+            if hasattr(self, "eq_combos") and cat in self.eq_combos:
+
+
+                self.refresh_eq_dropdown(cat)
+
+
+        self.refresh_spell_list_ui()
+
+
+        self.refresh_reference_pane()
+
+
+
+
+
+    def _class_subchoice_spells(self):
+
+
+        out = {}
+
+
+        for fk, var in getattr(self, "class_subchoice_vars", {}).items():
+
+
+            val = var.get().strip()
+
+
+            if val in self.db.spell_lookup:
+
+
+                src = fk.split("::", 1).pop(0).split("] ", 1).pop(-1)
+
+
+                out[val] = src
+
+
+        return out
+
+
+
+
+
+    def _get_equipment_proficiencies(self):
+
+
+        cmeta = self.db.class_meta.get(self.var_class.get(), {})
+
+
+        arm_raw = " ".join(cmeta.get("armor_profs", []))
+
+
+        wep_raw = " ".join(cmeta.get("weapon_profs", []))
+
+
+        choices = {v.get().strip().lower() for v in self.dynamic_choice_vars.values() if v.get().strip()}
+
+
+        feats = {v.get().strip().lower() for v in getattr(self, "feat_vars", {}).values() if v.get().strip()}
+
+
+        sub = self.var_subclass.get().lower()
+
+
+        arm = set()
+
+
+        if "light" in arm_raw or "lightly armored" in feats:
+
+
+            arm.add("[L]")
+
+
+        if "medium" in arm_raw or "moderately armored" in feats or "warden" in choices or any(k in sub for k in ("valor", "hexblade", "battlesmith", "armorer")):
+
+
+            arm.update({"[L]", "[M]"})
+
+
+        if "heavy" in arm_raw or "heavily armored" in feats or "protector" in choices or "war domain" in sub or "armorer" in sub:
+
+
+            arm.update({"[L]", "[M]", "[H]"})
+
+
+        if "shield" in arm_raw or "moderately armored" in feats or "warden" in choices or "protector" in choices or any(k in sub for k in ("valor", "war domain")):
+
+
+            arm.add("[Shield]")
+
+
+        wep = set()
+
+
+        if "simple" in wep_raw:
+
+
+            wep.update({"[Simple]", "[Simple, Ranged]"})
+
+
+        if "martial" in wep_raw or "weapon master" in feats or "protector" in choices or "warden" in choices or any(k in sub for k in ("valor", "swords", "war domain", "bladesinger")):
+
+
+            wep.update({"[Simple]", "[Simple, Ranged]", "[Martial]", "[Martial, Ranged]"})
+
+
+        return arm, wep
+
+
+
+
+
+    def on_dynamic_choice_selected(self, choice_name):
+
+
+        self.rebuild_class_subchoices()
+
+
+
+
+
+    def refresh_final_scores(self):
+
+
+        if not hasattr(self, "final_score_lbls"):
+
+
+            return
+
+
+        asi_b = {ab: self._custom_bg_asi_bonuses().get(ab, 0) + self._feat_asi_bonuses().get(ab, 0) for ab in ABILITY_INDEX}
+
+
+        for ab in ABILITY_INDEX:
+
+
+            try:
+
+
+                base = int(self.score_vars[ab].get())
+
+
+            except Exception:
+
+
+                base = 10
+
+
+            bonus = asi_b.get(ab, 0)
+
+
+            final = min(20, base + bonus)
+
+
+            mod = (final - 10) // 2
+
+
+            mstr = f"+{mod}" if mod >= 0 else str(mod)
+
+
+            bstr = f" (+{bonus} BG)" if bonus else ""
+
+
+            self.final_score_lbls[ab].configure(text=f"Final: {final} ({mstr}){bstr}", foreground="#0b57d0" if bonus else "")
+
+
+
+
+
+    def on_custom_asi_change(self):
+
+
+        ab_list = list(ABILITY_INDEX)
+
+
+        is_triple = (self.var_custom_asi_mode.get() == "+1 / +1 / +1")
+
+
+        self.lbl_casi1.configure(text="+1 Ability:" if is_triple else "+2 Ability:")
+
+
+        if is_triple:
+
+
+            self.lbl_casi3.grid(row=4, column=0, sticky="w")
+
+
+            self.cb_casi3.grid(row=4, column=1, sticky="w", padx=4, pady=1)
+
+
+        else:
+
+
+            self.lbl_casi3.grid_remove()
+
+
+            self.cb_casi3.grid_remove()
+
+
+        a1 = self.var_custom_asi1.get()
+
+
+        if self.var_custom_asi2.get() == a1:
+
+
+            self.var_custom_asi2.set(next(x for x in ab_list if x != a1))
+
+
+        a2 = self.var_custom_asi2.get()
+
+
+        if is_triple and self.var_custom_asi3.get() in (a1, a2):
+
+
+            self.var_custom_asi3.set(next(x for x in ab_list if x not in (a1, a2)))
+
+
+        self.refresh_reference_pane()
+
+
+        self.refresh_final_scores()
+
+
+
+
+
+    def _custom_bg_asi_bonuses(self):
+
+
+        bg_sel = self.var_bg.get()
+
+
+        if not bg_sel:
+
+
+            return {}
+
+
+        if bg_sel != "Custom Background (2024 DMG)" and not self.db.bg_meta.get(bg_sel, {}).get("abilities"):
+
+
+            return {}
+
+
+        if self.var_custom_asi_mode.get() == "+1 / +1 / +1":
+
+
+            picks = {self.var_custom_asi1.get(), self.var_custom_asi2.get(), self.var_custom_asi3.get()}
+
+
+            return {ab: 1 for ab in picks if ab in ABILITY_INDEX}
+
+
+        bonuses = {}
+
+
+        if self.var_custom_asi1.get() in ABILITY_INDEX:
+
+
+            bonuses[self.var_custom_asi1.get()] = 2
+
+
+        if self.var_custom_asi2.get() in ABILITY_INDEX and self.var_custom_asi2.get() != self.var_custom_asi1.get():
+
+
+            bonuses[self.var_custom_asi2.get()] = 1
+
+
+        return bonuses
+
+
+
+
+
+    def sync_origin_feat(self):
+
+
+        raw = self.var_custom_feat.get() if self.var_bg.get() == "Custom Background (2024 DMG)" else self.db.bg_meta.get(self.var_bg.get(), {}).get("feat", "")
+
+
+        pre_sl = ""
+
+
+        if ";" in raw:
+
+
+            parts = [p.strip() for p in raw.split(";", 1)]
+
+
+            raw, pre_sl = parts[0], parts[1]
+
+
+        feat = raw
+
+
+        if raw and raw not in self.db.feat_lookup:
+
+
+            cand = f"{raw} ({pre_sl})" if pre_sl else raw
+
+
+            feat = next((k for k in self.db.feat_lookup if k.lower() in (cand.lower(), raw.lower()) or k.lower().startswith(raw.lower() + " (")), raw)
+
+
+        if feat:
+
+
+            self.feat_vars["Origin Feat"].set(feat)
+
+
+            if pre_sl and hasattr(self, "feat_choice_vars"):
+
+
+                self.feat_choice_vars["Origin Feat::spell_list"] = tk.StringVar(value=pre_sl)
+
+
+        self.show_feat_desc(self.feat_vars["Origin Feat"].get())
+
+
+        self.rebuild_feat_choices()
+
+
+
+
+
+
+
+
+
+
+
+    def roll_hit_die_hp(self):
+
+
+
+
+
+        hd, lvl, con_mod = self.db.class_meta.get(self.var_class.get(), {}).get("hd", 8), self.var_level.get(), (min(20, self.score_vars["Constitution"].get() + self._custom_bg_asi_bonuses().get("Constitution", 0)) - 10) // 2
+
+
+
+
+
+        self.var_hp.set(max(1, hd + con_mod + sum(max(1, random.randint(1, hd) + con_mod) for _ in range(lvl - 1))))
+
+
+
+
+
+
+
+
+
+
+
+    def avg_hit_die_hp(self):
+
+
+
+
+
+        hd, lvl, con_mod = self.db.class_meta.get(self.var_class.get(), {}).get("hd", 8), self.var_level.get(), (min(20, self.score_vars["Constitution"].get() + self._custom_bg_asi_bonuses().get("Constitution", 0)) - 10) // 2
+
+
+
+
+
+        self.var_hp.set(max(1, (hd + con_mod) + max(0, lvl - 1) * max(1, (hd // 2) + 1 + con_mod)))
+
+
+
+
+
+
+
+
+
+
+
+    def on_core_change(self, reset_choices=False):
+
+
+
+
+
+        cls_name, lvl, cmode = self.var_class.get(), self.var_level.get(), self.var_condense.get()
+
+
+
+
+
+        if lvl < 3:
+
+
+            self.cb_subclass.configure(values=[], state="disabled")
+
+
+            self.var_subclass.set("")
+
+
+        else:
+
+
+            subs = sorted(self.db.subclasses_by_class.get(cls_name, []))
+
+
+            self.cb_subclass.configure(values=subs, state="readonly")
+
+
+            if self.var_subclass.get() not in subs:
+
+
+                self.var_subclass.set(subs[0] if subs else "")
+
+
+
+
+
+        cmeta, bmeta = self.db.class_meta.get(cls_name, {}), self.db.bg_meta.get(self.var_bg.get(), {})
+
+
+
+
+
+        locked_saves = {SAVE_TO_CB[s] for s in cmeta.get("saves", []) if s in SAVE_TO_CB}
+
+
+
+
+
+        for cb_name in SAVE_CBS:
+
+
+
+
+
+            self.prof_vars[cb_name].set(cb_name in locked_saves)
+
+
+
+
+
+        for sk in bmeta.get("skills", []):
+
+
+
+
+
+            if sk.lower() in SKILL_NAME_TO_CB:
+
+
+
+
+
+                self.prof_vars[SKILL_NAME_TO_CB[sk.lower()]].set(True)
+
+
+
+
+
+        self.lbl_skill_rules.configure(text=f"Choose {cmeta.get('skill_count', 2)} from: {', '.join(cmeta.get('skill_pool', [])) or 'Any'} | BG Skills: {', '.join(bmeta.get('skills', [])) or 'None'}")
+
+
+
+
+
+        self.feat_tier_lbls["Origin Feat"].configure(text="Origin Feat (Unlocked):")
+
+
+
+
+
+        self.feat_tier_lbls["General Feat"].configure(text="General Feat (Unlocked):" if lvl >= 4 else "General Feat (Unlocks Lvl 4):")
+
+
+
+
+
+        self.feat_tier_lbls["Fighting Style Feat"].configure(text="Fighting Style (Unlocked):" if cls_name in ("Fighter", "Paladin", "Ranger") else "Fighting Style (Class Req):")
+
+
+
+
+
+        self.feat_tier_lbls["Epic Boon Feat"].configure(text="Epic Boon (Unlocked):" if lvl >= 19 else "Epic Boon (Unlocks Lvl 19):")
+
+
+
+
+
+        for w in self.frm_species_sub.winfo_children():
+
+
+
+
+
+            w.destroy()
+
+
+
+
+
+        sp = self.var_species.get()
+
+
+
+
+
+        if sp in SPECIES_SUBCHOICES:
+
+
+
+
+
+            lbl_txt, opts = SPECIES_SUBCHOICES[sp]
+
+
+
+
+
+            ttk.Label(self.frm_species_sub, text=f"{sp} {lbl_txt}:").pack(side="left")
+
+
+
+
+
+            ttk.Combobox(self.frm_species_sub, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=22).pack(side="left", padx=6)
+
+
+
+
+
+        self.frm_custom_bg.grid() if self.var_bg.get() == "Custom Background (2024 DMG)" else self.frm_custom_bg.grid_remove()
+
+
+
+
+
+        self.sync_origin_feat()
+
+
+
+
+
+
+
+
+
+
+
+        prev_vals = {} if reset_choices else {k: v.get() for k, v in self.dynamic_choice_vars.items()}
+
+
+
+
+
+        for w in self.frm_dynamic_choices.winfo_children():
+
+
+
+
+
+            w.destroy()
+
+
+
+
+
+        self.dynamic_choice_vars, self.class_subchoice_vars = {}, {}
+
+
+
+
+
+        dyn_choices = self.db.get_dynamic_class_choices(cls_name, self.var_subclass.get(), lvl)
+
+
+
+
+
+        if not dyn_choices:
+
+
+
+
+
+            ttk.Label(self.frm_dynamic_choices, text="No multi-option class/subclass choices unlocked at this level.", font=("Segoe UI", 8, "italic")).grid(row=0, column=0, sticky="w", pady=4)
+
+
+
+
+
+        else:
+
+
+
+
+
+            for r_idx, ch in enumerate(dyn_choices):
+
+
+
+
+
+                lbl, opts = ch["label"], [""] + ch["options"]
+
+
+
+
+
+                ttk.Label(self.frm_dynamic_choices, text=f"{lbl}:").grid(row=r_idx, column=0, sticky="w", pady=3, padx=(2, 8))
+
+
+
+
+
+                v = tk.StringVar(value=prev_vals.get(lbl, "") if prev_vals.get(lbl, "") in opts else "")
+
+
+
+
+
+                self.dynamic_choice_vars[lbl] = v
+
+
+
+
+
+                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=36)
+
+
+
+
+
+                cb.grid(row=r_idx, column=1, sticky="w", pady=3)
+
+
+
+
+
+                cb.bind("<<ComboboxSelected>>", lambda e, var=v: self.on_dynamic_choice_selected(var.get()))
+
+
+
+
+
+
+
+
+
+
+
+        max_sp = 0 if cls_name in ("Barbarian", "Fighter", "Monk", "Rogue") else (min(5, (lvl + 1) // 2) if cls_name == "Warlock" else (min(5, (lvl + 3) // 4) if cls_name in ("Artificer", "Paladin", "Ranger") else min(9, (lvl + 1) // 2)))
+
+
+
+
+
+        sp_vals = self.db.get_spells_for_class(cls_name, max_sp)
+
+
+
+
+
+        self.cb_spell.configure(values=sp_vals)
+
+
+
+
+
+        self.lbl_auto_spells.configure(text=f"Showing {len(sp_vals)} {cls_name or 'All'} spells up to Spell Level {max_sp}.")
+
+
+        self.refresh_spell_list_ui()
+
+
+
+
+
+        self.rebuild_class_subchoices()
+
+
+        self.recalc_gold()
+
+
+        self.refresh_final_scores()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def on_score_mode_change(self):
+
+
+        mode = self.var_score_mode.get()
+
+
+        self.btn_roll_pool.pack_forget()
+
+
+        if mode == "Direct":
+
+
+            for ab in ABILITY_INDEX:
+
+
+                self.score_spins[ab].configure(from_=3, to=20, state="normal")
+
+
+                self.assign_combos[ab].grid_remove()
+
+
+            self.lbl_pb.configure(text="Direct Entry: Enter base scores (3-20) directly.", foreground="")
+
+
+        elif mode == "Point Buy (27)":
+
+
+            for ab in ABILITY_INDEX:
+
+
+                val = max(8, min(15, int(self.score_vars[ab].get() or 8)))
+
+
+                self.score_vars[ab].set(val)
+
+
+                self.score_spins[ab].configure(from_=8, to=15, state="normal")
+
+
+                self.assign_combos[ab].grid_remove()
+
+
+            self._prev_pb = {ab: self.score_vars[ab].get() for ab in ABILITY_INDEX}
+
+
+            self.update_point_buy_label()
+
+
+        elif mode == "Standard Array":
+
+
+            self.rolled_pool = list((15, 14, 13, 12, 10, 8))
+
+
+            self._setup_pool_assignment("Standard Array Pool: 15, 14, 13, 12, 10, 8 - assign each below:")
+
+
+        elif mode == "4d6 Drop Low":
+
+
+            self.btn_roll_pool.pack(side="right")
+
+
+            if len(self.rolled_pool) != 6:
+
+
+                self.roll_4d6_pool()
+
+
+            else:
+
+
+                self._setup_pool_assignment(f"Rolled 4d6 Pool: {', '.join(map(str, self.rolled_pool))} - assign each below:")
+
+
+
+
+
+    def _setup_pool_assignment(self, banner):
+
+
+        self.lbl_pb.configure(text=banner, foreground="")
+
+
+        labels = [f"#{i+1}: {v}" for i, v in enumerate(self.rolled_pool)]
+
+
+        for ab in ABILITY_INDEX:
+
+
+            self.score_spins[ab].configure(state="disabled")
+
+
+            self.assign_vars[ab].set("")
+
+
+            self.assign_combos[ab].configure(values=[""] + labels)
+
+
+            self.assign_combos[ab].grid()
+
+
+
+
+
+    def roll_4d6_pool(self):
+
+
+        self.rolled_pool = sorted((sum(sorted(random.randint(1, 6) for _ in range(4))[1:]) for _ in range(6)), reverse=True)
+
+
+        self._setup_pool_assignment(f"Rolled 4d6 Pool: {', '.join(map(str, self.rolled_pool))} - assign each below:")
+
+
+
+
+
+    def on_pool_assign(self, changed_ab):
+
+
+        picked = self.assign_vars[changed_ab].get()
+
+
+        if picked:
+
+
+            for ab in ABILITY_INDEX:
+
+
+                if ab != changed_ab and self.assign_vars[ab].get() == picked:
+
+
+                    self.assign_vars[ab].set("")
+
+
+            self.score_vars[changed_ab].set(int(picked.split(": ", 1).pop(-1)))
+
+
+        self.refresh_final_scores()
+
+
+
+
+
+    def on_direct_or_pb_spin(self):
+
+
+        if self.var_score_mode.get() != "Point Buy (27)":
+
+
+            self.refresh_final_scores()
+
+
+            return
+
+
+        prev = getattr(self, "_prev_pb", {ab: 8 for ab in ABILITY_INDEX})
+
+
+        for ab in ABILITY_INDEX:
+
+
+            try:
+
+
+                v = int(self.score_vars[ab].get())
+
+
+            except Exception:
+
+
+                v = prev.get(ab, 8)
+
+
+            v = max(8, min(15, v))
+
+
+            self.score_vars[ab].set(v)
+
+
+        spent = sum(POINT_BUY_COSTS.get(self.score_vars[ab].get(), 99) for ab in ABILITY_INDEX)
+
+
+        if spent > 27:
+
+
+            for ab in ABILITY_INDEX:
+
+
+                self.score_vars[ab].set(prev.get(ab, 8))
+
+
+        else:
+
+
+            self._prev_pb = {ab: self.score_vars[ab].get() for ab in ABILITY_INDEX}
+
+
+        self.update_point_buy_label()
+
+
+
+
+
+    def update_point_buy_label(self):
+
+
+        rem = 27 - sum(POINT_BUY_COSTS.get(self.score_vars[ab].get(), 99) for ab in ABILITY_INDEX)
+
+
+        self.lbl_pb.configure(text=f"Point Buy Remaining: {rem} / 27 (Min 8, Max 15 pre-background)", foreground="#b00020" if rem < 0 else "")
+
+
+
+
+
+    def on_feat_selected(self, tier):
+
+
+        self.show_feat_desc(self.feat_vars[tier].get())
+
+
+        self.rebuild_feat_choices()
+
+
+
+
+
+    def rebuild_feat_choices(self):
+
+
+        if not hasattr(self, "frm_feat_choices"):
+
+
+            return
+
+
+        prev = {k: v.get() for k, v in self.feat_choice_vars.items()}
+
+
+        for w in self.frm_feat_choices.winfo_children():
+
+
+            w.destroy()
+
+
+        self.feat_choice_vars = {}
+
+
+        row_idx = 0
+
+
+        for tier, fvar in self.feat_vars.items():
+
+
+            fname = fvar.get().strip()
+
+
+            if not fname:
+
+
+                continue
+
+
+            cur_sub = {k.split("::", 1).pop(-1): val for k, val in prev.items() if k.startswith(f"{tier}::")}
+
+
+            choices = self.db.get_feat_choices(fname, cur_sub)
+
+
+            if not choices:
+
+
+                continue
+
+
+            ttk.Label(self.frm_feat_choices, text=f"{fname} ({tier})", font=("Segoe UI", 9, "bold")).grid(row=row_idx, column=0, columnspan=2, sticky="w", pady=(6, 2))
+
+
+            row_idx += 1
+
+
+            for ch in choices:
+
+
+                full_k = f"{tier}::{ch['key']}"
+
+
+                opts = ch["options"]
+
+
+                default_v = prev.get(full_k) if prev.get(full_k) in opts else (opts[0] if len(opts) == 1 else ("Wizard" if ch["kind"] == "spell_list" else ""))
+
+
+                v = tk.StringVar(value=default_v)
+
+
+                self.feat_choice_vars[full_k] = v
+
+
+                ttk.Label(self.frm_feat_choices, text=f"  {ch['label']}").grid(row=row_idx, column=0, sticky="w", pady=2)
+
+
+                cb = ttk.Combobox(self.frm_feat_choices, textvariable=v, values=opts, state="readonly", width=30)
+
+
+                cb.grid(row=row_idx, column=1, sticky="w", padx=6, pady=2)
+
+
+                cb.bind("<<ComboboxSelected>>", lambda e, k=ch["kind"]: self.on_feat_subchoice_changed(k))
+
+
+                row_idx += 1
+
+
+        if row_idx == 0:
+
+
+            ttk.Label(self.frm_feat_choices, text="Select a feat with options (e.g., Magic Initiate, Skilled, Resilient, Fey Touched) to configure choices.", font=("Segoe UI", 8, "italic")).grid(row=0, column=0, sticky="w")
+
+
+        self.sync_feat_effects()
+
+
+
+
+
+    def on_feat_subchoice_changed(self, kind):
+
+
+        if kind == "spell_list":
+
+
+            self.rebuild_feat_choices()
+
+
+        else:
+
+
+            self.sync_feat_effects()
+
+
+
+
+
+    def _feat_asi_bonuses(self):
+
+
+        bonuses = {}
+
+
+        for full_k, var in getattr(self, "feat_choice_vars", {}).items():
+
+
+            if "::asi_" in full_k and var.get() in ABILITY_INDEX:
+
+
+                ab = var.get()
+
+
+                bonuses[ab] = bonuses.get(ab, 0) + 1
+
+
+        return bonuses
+
+
+
+
+
+    def _feat_granted_spell_sources(self):
+
+
+        sources = {}
+
+
+        for full_k, var in getattr(self, "feat_choice_vars", {}).items():
+
+
+            val = var.get().strip()
+
+
+            if val and any(tag in full_k for tag in ("::mi_", "::ft_", "::st_", "::fixed_sp")):
+
+
+                tier = full_k.split("::", 1).pop(0)
+
+
+                fname = self.feat_vars[tier].get().strip() or "Feat"
+
+
+                sources.setdefault(val, fname)
+
+
+        return sources
+
+
+
+
+
+    def _feat_granted_spells(self):
+
+
+        return list(self._feat_granted_spell_sources().keys())
+
+
+
+
+
+    def sync_feat_effects(self):
+
+
+        for full_k, var in getattr(self, "feat_choice_vars", {}).items():
+
+
+            val = var.get().strip()
+
+
+            if not val:
+
+
+                continue
+
+
+            tier = full_k.split("::", 1).pop(0)
+
+
+            fname = self.feat_vars[tier].get().strip().lower()
+
+
+            if "::asi_" in full_k and "resilient" in fname and val in SAVE_TO_CB:
+
+
+                self.prof_vars[SAVE_TO_CB[val]].set(True)
+
+
+            elif ("::sk_" in full_k or "::exp_" in full_k) and val.lower() in SKILL_NAME_TO_CB:
+
+
+                self.prof_vars[SKILL_NAME_TO_CB[val.lower()]].set(True)
+
+
+        self.refresh_final_scores()
+
+
+        self.refresh_spell_list_ui()
+
+
+        for cat in ("Armor", "Weapons"):
+
+
+            if hasattr(self, "eq_combos") and cat in self.eq_combos:
+
+
+                self.refresh_eq_dropdown(cat)
+
+
+
+
+
+    def show_feat_desc(self, name):
+
+
+
+
+
+        row = self.db.get_choice_row(name)
+
+
+
+
+
+        self.txt_feat_desc.delete("1.0", "end")
+
+
+
+
+
+        if row:
+
+
+
+
+
+            self.txt_feat_desc.insert("1.0", f"{name}\n\n{format_reference_text(row, self.var_condense.get())}")
+
+
+
+
+
+
+
+
+
+
+
+    def refresh_eq_dropdown(self, cat):
+
+
+        want_magic = self.magic_toggles[cat].get()
+
+
+        armor_rank = {"[H]": 0, "[M]": 1, "[L]": 2, "[Shield]": 3}
+
+
+        weapon_rank = {"[Simple]": 0, "[Simple, Ranged]": 1, "[Martial]": 2, "[Martial, Ranged]": 3}
+
+
+        def sort_key(x):
+
+
+            if cat == "Armor":
+
+
+                return (armor_rank.get(x["tag"], 9), x["name"])
+
+
+            if cat == "Weapons":
+
+
+                return (weapon_rank.get(x["tag"], 9), x["name"])
+
+
+            if cat == "Wondrous Items":
+
+
+                return (x["rarity_rank"], x["name"])
+
+
+            return (x["name"],)
+
+
+        arm_p, wep_p = self._get_equipment_proficiencies()
+
+
+        items = [it for it in self.db.equipment_items if it["category"] == cat and it["is_magic"] == want_magic]
+
+
+        if cat == "Armor" and arm_p:
+
+
+            items = [it for it in items if it["tag"] in arm_p]
+
+
+        elif cat == "Weapons" and wep_p:
+
+
+            items = [it for it in items if it["tag"] in wep_p]
+
+
+        items = sorted(items, key=sort_key)
+
+
+        self.eq_combos[cat].configure(values=[f"{it['name']} {it['tag']} ({it['cost_gp']:g} gp)" if not it["is_magic"] else f"{it['name']} {it['tag']}" for it in items])
+
+
+
+
+
+    def _item_from_label(self, label):
+
+
+        return self.db.equipment_lookup.get(label.split(" [", 1).pop(0))
+
+
+
+
+
+    def on_eq_select(self, cat):
+
+
+
+
+
+        it = self._item_from_label(self.eq_combos[cat].get())
+
+
+
+
+
+        if it:
+
+
+
+
+
+            self.txt_eq_desc.delete("1.0", "end")
+
+
+
+
+
+            self.txt_eq_desc.insert("1.0", f"{it['name']} {it['tag']}\n\n{format_reference_text({'Original': it['original'], 'Condensed': it['condensed']}, self.var_condense.get())}")
+
+
+
+
+
+            if cat == "Weapons":
+
+
+
+
+
+                self.eq_combos["Ammunition"].configure(state="readonly" if "Ranged" in it["tag"] else "disabled")
+
+
+
+
+
+    def _sync_attunement_dropdowns(self):
+
+
+
+
+
+        vals = [""] + sorted({it["name"] for it in self.equip_cart if it.get("attune") or it.get("is_magic")})
+
+
+
+
+
+        for cb in self.attune_combos:
+
+
+
+
+
+            cb.configure(values=vals)
+
+
+
+
+
+
+
+
+
+
+
+    def apply_starting_gear(self):
+
+
+
+
+
+        self.equip_cart = [it for it in self.equip_cart if not it.get("is_starting")]
+
+
+
+
+
+        if self.var_cls_start_eq.get():
+
+
+
+
+
+            self.equip_cart += [{"name": l, "one_line": l, "cost_gp": 0.0, "is_magic": False, "attune": False, "is_starting": True} for l in self.db.class_meta.get(self.var_class.get(), {}).get("start_eq", [])]
+
+
+
+
+
+        if self.var_bg_start_eq.get():
+
+
+
+
+
+            self.equip_cart += [{"name": l, "one_line": l, "cost_gp": 0.0, "is_magic": False, "attune": False, "is_starting": True} for l in self.db.bg_meta.get(self.var_bg.get(), {}).get("start_eq", [])]
+
+
+
+
+
+        self.lst_equip.delete(0, "end")
+
+
+
+
+
+        for it in self.equip_cart:
+
+
+
+
+
+            self.lst_equip.insert("end", it.get("one_line", it["name"]))
+
+
+
+
+
+        self._sync_attunement_dropdowns()
+
+
+
+
+
+        self.recalc_gold()
+
+
+        self.refresh_final_scores()
+
+
+
+
+
+
+
+
+
+
+
+    def add_equipment(self, cat):
+
+
+
+
+
+        it = self._item_from_label(self.eq_combos[cat].get())
+
+
+
+
+
+        if it:
+
+
+
+
+
+            self.equip_cart.append(it)
+
+
+
+
+
+            self.lst_equip.insert("end", f"{it['name']} {it['tag']}")
+
+
+
+
+
+            self._sync_attunement_dropdowns()
+
+
+
+
+
+            self.recalc_gold()
+
+
+        self.refresh_final_scores()
+
+
+
+
+
+
+
+
+
+
+
+    def remove_equipment(self):
+
+
+
+
+
+        sel = self.lst_equip.curselection()
+
+
+
+
+
+        if sel:
+
+
+
+
+
+            self.lst_equip.delete(sel[0])
+
+
+
+
+
+            self.equip_cart.pop(sel[0])
+
+
+
+
+
+            self._sync_attunement_dropdowns()
+
+
+
+
+
+            self.recalc_gold()
+
+
+        self.refresh_final_scores()
+
+
+
+
+
+
+
+
+
+
+
+    def recalc_gold(self):
+
+
+
+
+
+        budget = (0.0 if self.var_cls_start_eq.get() else CLASS_STARTING_GOLD.get(self.var_class.get(), 100)) + (0.0 if self.var_bg_start_eq.get() else 50.0)
+
+
+
+
+
+        try:
+
+
+
+
+
+            if self.var_gold_override.get().strip():
+
+
+
+
+
+                budget = float(self.var_gold_override.get().strip())
+
+
+
+
+
+        except ValueError:
+
+
+
+
+
+            pass
+
+
+
+
+
+        self.lbl_gold.configure(text=f"Gold Wallet: {budget - sum(it['cost_gp'] for it in self.equip_cart if not it['is_magic']):.2f} GP (Budget: {budget:.2f} GP)")
+
+
+
+
+
+    def _species_granted_spells(self):
+
+
+        sp, sub, lvl = self.var_species.get(), self.var_species_sub.get(), self.var_level.get()
+
+
+        table = {
+
+
+            ("Elf", "Drow"): [(1, "Dancing Lights"), (3, "Faerie Fire"), (5, "Darkness")],
+
+
+            ("Elf", "High Elf"): [(1, "Prestidigitation"), (3, "Detect Magic"), (5, "Misty Step")],
+
+
+            ("Elf", "Wood Elf"): [(1, "Druidcraft"), (3, "Longstrider"), (5, "Pass without Trace")],
+
+
+            ("Gnome", "Forest Gnome"): [(1, "Minor Illusion"), (1, "Speak with Animals")],
+
+
+            ("Gnome", "Rock Gnome"): [(1, "Mending"), (1, "Prestidigitation")],
+
+
+            ("Tiefling", "Abyssal"): [(1, "Thaumaturgy"), (1, "Poison Spray"), (3, "Ray of Sickness"), (5, "Hold Person")],
+
+
+            ("Tiefling", "Chthonic"): [(1, "Thaumaturgy"), (1, "Chill Touch"), (3, "False Life"), (5, "Ray of Enfeeblement")],
+
+
+            ("Tiefling", "Infernal"): [(1, "Thaumaturgy"), (1, "Fire Bolt"), (3, "Hellish Rebuke"), (5, "Darkness")],
+
+
+            ("Aasimar", ""): [(1, "Light")],
+
+
+        }
+
+
+        picks = table.get((sp, sub), table.get((sp, ""), []))
+
+
+        return [s for req_lvl, s in picks if lvl >= req_lvl and s in self.db.spell_lookup]
+
+
+
+
+
+    def _class_granted_spells(self):
+
+
+        return self.db.get_auto_class_spells(self.var_class.get(), self.var_subclass.get(), self.var_level.get())
+
+
+
+
+
+    def refresh_spell_list_ui(self):
+
+
+        if not hasattr(self, "lst_spells"):
+
+
+            return
+
+
+        cls_spells = self._class_granted_spells()
+
+
+        sp_spells = self._species_granted_spells()
+
+
+        ft_sources = {**self._class_subchoice_spells(), **self._feat_granted_spell_sources()}
+
+
+        ft_spells = list(ft_sources.keys())
+
+
+        self.lst_spells.delete(0, "end")
+
+
+        seen = set()
+
+
+        for s in cls_spells:
+
+
+            if s not in seen:
+
+
+                seen.add(s)
+
+
+                self.lst_spells.insert("end", f"{s} [{self.var_subclass.get() or self.var_class.get()}]")
+
+
+        for s in sp_spells:
+
+
+            if s not in seen:
+
+
+                seen.add(s)
+
+
+                self.lst_spells.insert("end", f"{s} [{self.var_species.get()}]")
+
+
+        for s, fname in ft_sources.items():
+
+
+            if s not in seen:
+
+
+                seen.add(s)
+
+
+                self.lst_spells.insert("end", f"{s} [{fname}]")
+
+
+        for s in self.selected_spells:
+
+
+            if s not in seen:
+
+
+                seen.add(s)
+
+
+                self.lst_spells.insert("end", s)
+
+
+        if hasattr(self, "lbl_auto_spells"):
+
+
+            base = self.lbl_auto_spells.cget("text").split(" | Auto-Granted:", 1).pop(0).split(" | Feat Spells:", 1).pop(0)
+
+
+            granted = list(dict.fromkeys(cls_spells + sp_spells + ft_spells))
+
+
+            self.lbl_auto_spells.configure(text=base + (f" | Auto-Granted: {', '.join(granted)}" if granted else ""))
+
+
+
+
+
+    def show_spell_desc(self, name):
+
+
+
+
+
+        sp = self.db.spell_lookup.get(name)
+
+
+
+
+
+        self.txt_spell_desc.delete("1.0", "end")
+
+
+
+
+
+        if sp:
+
+
+
+
+
+            self.txt_spell_desc.insert("1.0", f"{name} (Lvl {sp.get('Level','')})\n{sp.get('Cast_Time','')} | {sp.get('Range','')}\n\n{format_reference_text(sp, self.var_condense.get())}")
+
+
+
+
+
+
+
+
+
+
+
+    def add_spell(self):
+
+
+
+
+
+        val = self.cb_spell.get().strip()
+
+
+
+
+
+        if val and val not in self.selected_spells:
+
+
+
+
+
+            self.selected_spells.append(val)
+
+
+
+
+
+            self.lst_spells.insert("end", val)
+
+
+
+
+
+
+
+
+
+
+
+    def remove_spell(self):
+
+
+
+
+
+        sel = self.lst_spells.curselection()
+
+
+
+
+
+        if sel:
+
+
+
+
+
+            self.lst_spells.delete(sel[0])
+
+
+
+
+
+            self.selected_spells.pop(sel[0])
+
+
+
+
+
+
+
+
+
+
+
+    def on_spell_list_select(self):
+
+
+
+
+
+        sel = self.lst_spells.curselection()
+
+
+
+
+
+        if sel:
+
+
+
+
+
+            self.show_spell_desc(self.lst_spells.get(sel[0]).split(" [", 1).pop(0))
+
+
+
+
+
+
+
+
+
+
+
+    def toggle_bio_inputs(self):
+
+
+
+
+
+        (self.ent_align.pack_forget(), self.cb_align.pack(side="left", padx=6)) if self.var_align_dd.get() else (self.cb_align.pack_forget(), self.ent_align.pack(side="left", padx=6))
+
+
+
+
+
+        self.cb_lang.configure(state="readonly" if self.var_lang_dd.get() else "disabled")
+
+
+
+
+
+        self.btn_add_lang.configure(state="normal" if self.var_lang_dd.get() else "disabled")
+
+
+
+
+
+
+
+
+
+
+
+    def add_language(self):
+
+
+
+
+
+        lang, cur = self.cb_lang.get().strip(), self.txt_langs.get("1.0", "end").strip()
+
+
+
+
+
+        if lang and lang not in cur:
+
+
+
+
+
+            self.txt_langs.delete("1.0", "end")
+
+
+
+
+
+            self.txt_langs.insert("1.0", f"{cur}, {lang}" if cur else lang)
+
+
+
+
+
+
+
+
+
+
+
+    def gather_state(self):
+
+
+
+
+
+        bg_val = f"Custom ({self.var_custom_feat.get()})" if self.var_bg.get() == "Custom Background (2024 DMG)" else self.var_bg.get()
+
+
+
+
+
+        return {"condense_mode": self.var_condense.get(), "level": self.var_level.get(), "name": self.var_name.get().strip() or "Unnamed Persona", "class": self.var_class.get(), "subclass": self.var_subclass.get(), "species": f"{self.var_species.get()} ({self.var_species_sub.get()})" if self.var_species_sub.get() else self.var_species.get(), "background": bg_val, "scores": {ab: min(20, int(self.score_vars[ab].get()) + self._custom_bg_asi_bonuses().get(ab, 0)) for ab in ABILITY_INDEX}, "max_hp": self.var_hp.get(), "proficiencies": [cb for cb, v in self.prof_vars.items() if v.get()], "class_choices": [v.get().strip() for v in self.dynamic_choice_vars.values() if v.get().strip()] + [v.get().strip() for v in self.feat_vars.values() if v.get().strip()], "equipment": [it["one_line"] for it in self.equip_cart], "attunement": [v.get().strip() for v in self.attune_vars], "spells": list(dict.fromkeys(self._class_granted_spells() + list(self._class_subchoice_spells().keys()) + self._species_granted_spells() + self._feat_granted_spells() + list(self.selected_spells))), "appearance": self.txt_appear.get("1.0", "end").strip(), "backstory": self.txt_backstory.get("1.0", "end").strip(), "alignment": self.var_align_choice.get() if self.var_align_dd.get() else self.ent_align.get().strip(), "languages": self.txt_langs.get("1.0", "end").strip()}
+
+
+
+
+
+
+
+
+
+
+
+    def _render_preview_images(self):
+
+
+
+
+
+        tmp = os.path.join(tempfile.gettempdir(), "persona_preview.pdf")
+
+
+
+
+
+        render_persona_pdf(self.gather_state(), self.db, tmp)
+
+
+
+
+
+        doc = pymupdf.open(tmp)
+
+
+
+
+
+        imgs = [tk.PhotoImage(data=p.get_pixmap(dpi=115).tobytes("ppm")) for p in doc]
+
+
+
+
+
+        doc.close()
+
+
+
+
+
+        return imgs
+
+
+
+
+
+
+
+
+
+
+
+    def refresh_preview(self):
+
+
+
+
+
+        self._preview_imgs = self._render_preview_images()
+
+
+
+
+
+        self.preview_canvas.delete("all")
+
+
+
+
+
+        x_off = 12
+
+
+
+
+
+        for img in self._preview_imgs:
+
+
+
+
+
+            self.preview_canvas.create_image(x_off, 12, anchor="nw", image=img)
+
+
+
+
+
+            x_off += img.width() + 16
+
+
+
+
+
+        self.nb.select(self.tabs[6])
+
+
+
+
+
+
+
+
+
+
+
+    def popout_preview(self):
+
+
+
+
+
+        win = tk.Toplevel(self)
+
+
+
+
+
+        win.title("Persona Sheet Preview - Page 1 & Page 2")
+
+
+
+
+
+        win.geometry("1380x900")
+
+
+
+
+
+        cv = tk.Canvas(win, bg="#2b2b2b")
+
+
+
+
+
+        cv.pack(fill="both", expand=True)
+
+
+
+
+
+        win._imgs = self._render_preview_images()
+
+
+
+
+
+        x_off = 12
+
+
+
+
+
+        for img in win._imgs:
+
+
+
+
+
+            cv.create_image(x_off, 12, anchor="nw", image=img)
+
+
+
+
+
+            x_off += img.width() + 16
+
+
+
+
+
+
+
+
+
+
+
+    def export_pdf(self):
+
+
+
+
+
+        state = self.gather_state()
+
+
+
+
+
+        safe = "".join(c if c.isalnum() or c in " _-" else "_" for c in state["name"]).strip() or "Persona"
+
+
+
+
+
+        out_path = os.path.join(PERSONAS_DIR, f"{safe}.pdf")
+
+
+
+
+
+        render_persona_pdf(state, self.db, out_path)
+
+
+
+
+
+        messagebox.showinfo("Persona Exported", f"Saved Persona PDF to:\n{out_path}")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if __name__ == "__main__":
+
+
+
+
+
+    app = PersonaSanctumApp()
+
+
+
+
+
+    app.mainloop()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

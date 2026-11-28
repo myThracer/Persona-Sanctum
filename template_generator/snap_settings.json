@@ -1,0 +1,71 @@
+﻿{
+ "_README": {
+    "NOTE": "Standard JSON does not allow # comments, so this _README block is your safe cheat sheet.",
+    "FIELD_SIZE_RULES": "[min_pt, max_pt] -> Smallest and largest font size allowed when autosizing single-line fields.",
+    "FIELD_OFFSETS": "[y_offset, height_pad] -> +y_offset moves text DOWN onto the printed line; +height_pad adds top breathing room so tall letters do not clip.",
+    "Notes_2Line": "[y_shift, height_pad] -> -y_shift pulls 2-line notes UP above the baseline; +height_pad expands the box height to fit 2 lines.",
+    "MULTILINE_SIZE_RULES": "[min_pt, max_pt] -> Font floor and ceiling for large multi-line text boxes (Class1+Class2 auto-flow shares Class Features).",
+    "FORMULA_FIELD_OFFSETS": "[x_shift, y_shift] -> +x moves RIGHT, -x moves LEFT; +y moves DOWN, -y moves UP (0.0 leaves box untouched)."
+  },
+  "FIELD_SIZE_RULES": {
+    "Demographics 1": [8.0, 15.0],
+    "Demographics 2-5": [8.5, 11.0],
+    "HP": [10.0, 14.0],
+    "Alignment": [8.5, 12.0],
+    "Magic Item Attunement": [8.0, 11.0],
+    "Attack": [8.0, 11.0],
+    "Attack Notes": [7.5, 10.5],
+    "Spell Table": [8.5, 11.0],
+    "Spell Table Notes": [7.5, 10.5],
+    "Notes 2Line": [7.5, 8.0]
+  },
+  "FIELD_OFFSETS": {
+    "Demographics 1": [3.15, 2.8],
+    "Demographics 2-5": [3.15, 2.8],
+    "HP": [3.275, 1.6],
+    "Alignment": [3.15, 2.8],
+    "Magic Item Attunement": [3.15, 2.8],
+    "Attack": [3.15, 2.8],
+    "Attack Notes 1Line": [3.5, 3.0],
+    "Spell Table": [3.15, 2.8],
+    "Spell Table Notes 1Line": [3.5, 3.0],
+    "Notes 2Line": [-3.75, 2.0]
+  },
+  "MULTILINE_SIZE_RULES": {
+    "Class Features": [7.5, 10.0],
+    "Species Traits": [7.5, 10.0],
+    "Feats": [7.5, 10.0],
+    "Appearance": [7.5, 10.5],
+    "Backstory": [7.5, 10.0],
+    "Languages": [7.5, 10.5],
+    "Equipment": [7.5, 10.0],
+    "Weapon Proficiencies": [7.5, 10.0],
+    "Tool Proficiencies": [7.5, 10.0]
+  },
+  "FORMULA_FIELD_OFFSETS": {
+    "LvL": [0.0, -0.9],
+    "Proficiency Bonus": [0.0, 0.0],
+    "Modifier1-6": [0.0, 0.0],
+    "Skill1-24": [0.0, 2.5],
+    "Initiative": [0.0, 0.0],
+    "Passive Perception": [0.0, 0.0],
+    "Spellcasting Modifier": [0.0, 0.0],
+    "Spell Save DC": [0.0, 0.0],
+    "Spell Attack Bonus": [0.0, 0.0],
+    "Total Spell Slots1-9": [0.0, 1.0]
+  },
+  "FORMULA_FIELD_SIZE_RULES": {
+    "LvL": 20.0,
+    "Proficiency Bonus": 18.0,
+    "Modifier1-6": 18.0,
+    "Skill1-24": 12.0,
+    "Initiative": 18.0,
+    "Passive Perception": 18.0,
+    "Spellcasting Ability": 14.0,
+    "Spellcasting Modifier": 18.0,
+    "Spell Save DC": 18.0,
+    "Spell Attack Bonus": 18.0,
+    "Total Spell Slots1-9": 12.0
+  }
+}
+

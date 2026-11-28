@@ -1,0 +1,368 @@
+﻿tab_order,page,xref,field_name,type,x,y,width,height,font_size,align,multiline
+1,1,3196,Demographics 1,text,25.53,14.345,232.86,19.0,0.0,left,no
+2,1,3199,Demographics 2,text,25.53,39.19,120.19,16.0,0.0,left,no
+3,1,3201,Demographics 3,text,150.58,39.19,99.21,16.0,0.0,left,no
+4,1,3203,Demographics 4,text,25.53,61.047,120.19,16.0,0.0,left,no
+5,1,3205,Demographics 5,text,150.58,61.047,99.21,16.0,0.0,left,no
+6,1,3207,LvL,text,266.815,33.127,26.475,24.0,20.0,center,no
+7,1,3209,Ability1,text,64.223,224.685,23.29,20.656,18.0,center,no
+8,1,3211,Ability2,text,64.223,344.22,23.29,20.656,18.0,center,no
+9,1,3213,Ability3,text,64.223,492.26,23.29,20.656,18.0,center,no
+10,1,3215,Ability4,text,171.931,146.12,23.29,20.656,18.0,center,no
+11,1,3217,Ability5,text,171.931,322.62,23.29,20.656,18.0,center,no
+12,1,3219,Ability6,text,171.931,499.19,23.29,20.656,18.0,center,no
+13,1,3221,AC1,text,327.2,31.84,36.4,24.0,18.0,center,no
+14,1,3223,AC2,text,327.2,48.07,36.4,26.0,18.0,center,no
+15,1,3225,HP1,text,444.844,60.279,43.365,14.922,0.0,center,no
+16,1,3227,HP2,text,499.635,60.279,37.984,14.879,0.0,center,no
+17,1,3229,Initiative,text,248.39,132.596,39.722,24.768,20.0,center,no
+18,1,3231,Speed,text,340.98,132.596,42.427,24.768,18.0,center,no
+19,1,3233,Size,text,439.836,132.596,36.226,24.768,18.0,center,no
+20,1,3235,Passive Perception,text,532.363,132.596,44.836,24.756,18.0,center,no
+21,1,3237,Attack1,text,231.61,204.791,105.493,14.0,0.0,left,no
+22,1,3239,Attack2,text,341.61,204.791,43.858,14.0,0.0,center,no
+23,1,3241,Attack3,text,390.037,204.791,74.62,14.0,0.0,center,no
+24,1,3243,Attack4,text,468.998,200.791,125.249,18.0,0.0,left,yes
+25,1,3245,Attack5,text,231.61,224.507,105.493,14.0,0.0,left,no
+26,1,3247,Attack6,text,341.61,224.507,43.858,14.0,0.0,center,no
+27,1,3249,Attack7,text,390.037,224.507,74.62,14.0,0.0,center,no
+28,1,3251,Attack8,text,468.947,220.507,125.249,18.0,0.0,left,yes
+29,1,3253,Attack9,text,231.61,244.227,105.493,14.0,0.0,left,no
+30,1,3255,Attack10,text,341.61,244.227,43.858,14.0,0.0,center,no
+31,1,3257,Attack11,text,390.037,244.227,74.62,14.0,0.0,center,no
+32,1,3259,Attack12,text,468.947,240.227,125.249,18.0,0.0,left,yes
+33,1,3261,Attack13,text,231.61,263.947,105.493,14.0,0.0,left,no
+34,1,3263,Attack14,text,341.61,263.947,43.858,14.0,0.0,center,no
+35,1,3265,Attack15,text,390.037,263.947,74.62,14.0,0.0,center,no
+36,1,3267,Attack16,text,468.947,259.947,125.249,18.0,0.0,left,yes
+37,1,3269,Attack17,text,231.61,283.667,105.493,14.0,0.0,left,no
+38,1,3271,Attack18,text,341.61,283.667,43.858,14.0,0.0,center,no
+39,1,3273,Attack19,text,390.037,283.667,74.62,14.0,0.0,center,no
+40,1,3275,Attack20,text,468.947,279.667,125.249,18.0,0.0,left,yes
+41,1,3277,Attack21,text,231.61,303.387,105.493,14.0,0.0,left,no
+42,1,3279,Attack22,text,341.61,303.387,43.858,14.0,0.0,center,no
+43,1,3281,Attack23,text,390.037,303.387,74.62,14.0,0.0,center,no
+44,1,3283,Attack24,text,468.947,299.387,125.249,18.0,0.0,left,yes
+45,1,3285,Class1,text,225.45,352.7,188.36,221.39,0.0,left,yes
+46,1,3287,Class2,text,412.55,352.7,188.36,221.39,0.0,left,yes
+47,1,3289,Species,text,225.43,597.65,177.96,181.99,0.0,left,yes
+48,1,3291,Feats,text,413.11,597.65,177.96,181.99,0.0,left,yes
+49,1,3293,Weapon Proficiencies,text,12.18,676.45,201.03,54.35,0.0,left,yes
+50,1,3295,Tool Proficiencies,text,26.85,737.06,186.36,38.52,0.0,left,yes
+51,1,3297,Proficiency Bonus,text,38.275,137.345,39.53,37.7,20.0,center,no
+52,1,3299,Modifier1,text,24.502,216.162,39.722,28.106,20.0,center,no
+53,1,3301,Modifier2,text,24.502,335.57,39.722,28.106,20.0,center,no
+54,1,3303,Modifier3,text,24.502,483.61,39.722,28.106,20.0,center,no
+55,1,3305,Modifier4,text,132.207,137.424,39.722,28.106,20.0,center,no
+56,1,3307,Modifier5,text,132.207,314.17,39.722,28.106,20.0,center,no
+57,1,3309,Modifier6,text,132.207,490.74,39.722,28.106,20.0,center,no
+58,1,3311,Skill1,text,26.457,263.269,22.359,13.03,12.0,left,no
+59,1,3313,Skill2,text,26.457,283.123,22.359,13.03,12.0,left,no
+60,1,3315,Skill3,text,26.457,382.804,22.359,13.03,12.0,left,no
+61,1,3317,Skill4,text,26.457,402.682,22.359,13.03,12.0,left,no
+62,1,3319,Skill5,text,26.457,416.919,22.359,13.03,12.0,left,no
+63,1,3321,Skill6,text,26.457,431.18,22.359,13.03,12.0,left,no
+64,1,3323,Skill7,text,26.457,530.873,22.359,13.03,12.0,left,no
+65,1,3325,Skill8,text,134.31,184.752,22.359,13.03,12.0,left,no
+66,1,3327,Skill9,text,134.31,204.638,22.359,13.03,12.0,left,no
+67,1,3329,Skill10,text,134.31,218.888,22.359,13.03,12.0,left,no
+68,1,3331,Skill11,text,134.31,233.107,22.359,13.03,12.0,left,no
+69,1,3333,Skill12,text,134.31,247.371,22.359,13.03,12.0,left,no
+70,1,3335,Skill13,text,134.31,262.339,22.359,13.03,12.0,left,no
+71,1,3337,Skill14,text,134.31,361.138,22.359,13.03,12.0,left,no
+72,1,3339,Skill15,text,134.31,381.108,22.359,13.03,12.0,left,no
+73,1,3341,Skill16,text,134.31,395.357,22.359,13.03,12.0,left,no
+74,1,3343,Skill17,text,134.31,409.654,22.359,13.03,12.0,left,no
+75,1,3345,Skill18,text,134.31,423.885,22.359,13.03,12.0,left,no
+76,1,3347,Skill19,text,134.31,438.141,22.359,13.03,12.0,left,no
+77,1,3349,Skill20,text,134.31,537.678,22.359,13.03,12.0,left,no
+78,1,3351,Skill21,text,134.31,557.672,22.359,13.03,12.0,left,no
+79,1,3353,Skill22,text,134.31,571.934,22.359,13.03,12.0,left,no
+80,1,3355,Skill23,text,134.31,586.206,22.359,13.03,12.0,left,no
+81,1,3357,Skill24,text,134.31,600.414,22.359,13.03,12.0,left,no
+82,1,3359,Shield,checkbox,339.96,75.47,8.8,8.97,,,
+83,1,3363,Proficiency1,checkbox,125.0,189.7,9.3,8.97,,,
+84,1,3366,Proficiency2,checkbox,124.81,209.49,9.3,8.97,,,
+85,1,3369,Proficiency3,checkbox,17.26,268.08,9.3,8.97,,,
+86,1,3372,Proficiency4,checkbox,124.94,223.72,9.3,8.97,,,
+87,1,3375,Proficiency5,checkbox,17.31,287.95,9.3,8.97,,,
+88,1,3378,Proficiency6,checkbox,124.88,266.45,9.3,8.97,,,
+89,1,3381,Proficiency7,checkbox,17.11,387.65,9.3,8.97,,,
+90,1,3384,Proficiency8,checkbox,124.78,238.07,9.3,8.97,,,
+91,1,3387,Proficiency9,checkbox,16.91,407.44,9.3,8.97,,,
+92,1,3390,Proficiency10,checkbox,125.08,252.3,9.3,8.97,,,
+93,1,3393,Proficiency11,checkbox,17.04,421.67,9.3,8.97,,,
+94,1,3396,Proficiency12,checkbox,125.21,366.21,9.3,8.97,,,
+95,1,3399,Proficiency13,checkbox,16.88,436.02,9.3,8.97,,,
+96,1,3402,Proficiency14,checkbox,125.01,386.0,9.3,8.97,,,
+97,1,3405,Proficiency15,checkbox,17.22,535.73,9.3,8.97,,,
+98,1,3408,Proficiency16,checkbox,125.14,400.23,9.3,8.97,,,
+99,1,3411,Proficiency18,checkbox,124.99,414.58,9.3,8.97,,,
+100,1,3414,Proficiency19,checkbox,125.29,428.81,9.3,8.97,,,
+101,1,3417,Proficiency20,checkbox,125.04,542.74,9.3,8.97,,,
+102,1,3420,Proficiency21,checkbox,125.09,442.95,9.3,8.97,,,
+103,1,3423,Proficiency22,checkbox,124.85,562.53,9.3,8.97,,,
+104,1,3426,Proficiency23,checkbox,124.98,576.76,9.3,8.97,,,
+105,1,3429,Proficiency24,checkbox,124.82,591.11,9.3,8.97,,,
+106,1,3432,Proficiency25,checkbox,125.13,605.33,9.3,8.97,,,
+107,2,3435,Spell Table 1,text,17.836,184.48,20.595,14.0,0.0,center,no
+108,2,3437,Spell Table 2,text,43.01,184.48,109.405,14.0,0.0,left,no
+109,2,3439,Spell Table 3,text,157.01,184.48,29.885,14.0,0.0,center,no
+110,2,3441,Spell Table 4,text,191.493,184.48,41.785,14.0,0.0,center,no
+111,2,3443,Spell Table 5,text,309.533,180.48,87.083,18.0,0.0,left,yes
+112,2,3445,Spell Table 6,text,17.836,204.21,20.595,14.0,0.0,center,no
+113,2,3447,Spell Table 7,text,43.01,204.21,109.405,14.0,0.0,left,no
+114,2,3449,Spell Table 8,text,157.01,204.21,29.885,14.0,0.0,center,no
+115,2,3451,Spell Table 9,text,191.493,204.21,41.785,14.0,0.0,center,no
+116,2,3453,Spell Table 10,text,309.533,200.22,87.083,18.0,0.0,left,yes
+117,2,3455,Spell Table 11,text,17.836,223.95,20.595,14.0,0.0,center,no
+118,2,3457,Spell Table 12,text,43.01,223.95,109.405,14.0,0.0,left,no
+119,2,3459,Spell Table 13,text,157.01,223.95,29.885,14.0,0.0,center,no
+120,2,3461,Spell Table 14,text,191.493,223.95,41.785,14.0,0.0,center,no
+121,2,3463,Spell Table 15,text,309.533,219.95,87.083,18.0,0.0,left,yes
+122,2,3465,Spell Table 16,text,17.836,243.68,20.595,14.0,0.0,center,no
+123,2,3467,Spell Table 17,text,43.01,243.68,109.405,14.0,0.0,left,no
+124,2,3469,Spell Table 18,text,157.01,243.68,29.885,14.0,0.0,center,no
+125,2,3471,Spell Table 19,text,191.493,243.68,41.785,14.0,0.0,center,no
+126,2,3473,Spell Table 20,text,309.533,239.69,87.083,18.0,0.0,left,yes
+127,2,3475,Spell Table 21,text,17.836,263.41,20.595,14.0,0.0,center,no
+128,2,3477,Spell Table 22,text,43.01,263.41,109.405,14.0,0.0,left,no
+129,2,3479,Spell Table 23,text,157.01,263.41,29.885,14.0,0.0,center,no
+130,2,3481,Spell Table 24,text,191.493,263.41,41.785,14.0,0.0,center,no
+131,2,3483,Spell Table 25,text,309.533,259.42,87.083,18.0,0.0,left,yes
+132,2,3485,Spell Table 26,text,17.836,283.14,20.595,14.0,0.0,center,no
+133,2,3487,Spell Table 27,text,43.01,283.14,109.405,14.0,0.0,left,no
+134,2,3489,Spell Table 28,text,157.01,283.14,29.885,14.0,0.0,center,no
+135,2,3491,Spell Table 29,text,191.493,283.14,41.785,14.0,0.0,center,no
+136,2,3493,Spell Table 30,text,309.533,279.16,87.083,18.0,0.0,left,yes
+137,2,3495,Spell Table 31,text,43.01,302.87,109.405,14.0,0.0,left,no
+138,2,3497,Spell Table 32,text,157.01,302.87,29.885,14.0,0.0,center,no
+139,2,3499,Spell Table 33,text,17.836,302.87,20.595,14.0,0.0,center,no
+140,2,3501,Spell Table 34,text,191.493,302.87,41.785,14.0,0.0,center,no
+141,2,3503,Spell Table 35,text,309.533,298.89,87.083,18.0,0.0,left,yes
+142,2,3505,Spell Table 36,text,43.01,342.33,109.405,14.0,0.0,left,no
+143,2,3507,Spell Table 37,text,157.01,342.33,29.885,14.0,0.0,center,no
+144,2,3509,Spell Table 38,text,191.493,342.33,41.785,14.0,0.0,center,no
+145,2,3511,Spell Table 39,text,309.533,318.63,87.083,18.0,0.0,left,yes
+146,2,3513,Spell Table 40,text,17.836,342.33,20.595,14.0,0.0,center,no
+147,2,3515,Spell Table 41,text,43.01,362.06,109.405,14.0,0.0,left,no
+148,2,3517,Spell Table 42,text,157.01,362.06,29.885,14.0,0.0,center,no
+149,2,3519,Spell Table 43,text,191.493,362.06,41.785,14.0,0.0,center,no
+150,2,3521,Spell Table 44,text,309.533,338.36,87.083,18.0,0.0,left,yes
+151,2,3523,Spell Table 45,text,17.836,362.06,20.595,14.0,0.0,center,no
+152,2,3525,Spell Table 46,text,17.836,322.6,20.595,14.0,0.0,center,no
+153,2,3527,Spell Table 47,text,43.01,322.6,109.405,14.0,0.0,left,no
+154,2,3529,Spell Table 48,text,157.01,322.6,29.885,14.0,0.0,center,no
+155,2,3531,Spell Table 49,text,191.493,322.6,41.785,14.0,0.0,center,no
+156,2,3533,Spell Table 50,text,309.533,358.1,87.083,18.0,0.0,left,yes
+157,2,3535,Spell Table 51,text,17.836,381.79,20.595,14.0,0.0,center,no
+158,2,3537,Spell Table 52,text,43.01,381.79,109.405,14.0,0.0,left,no
+159,2,3539,Spell Table 53,text,157.01,381.79,29.885,14.0,0.0,center,no
+160,2,3541,Spell Table 54,text,191.493,381.79,41.785,14.0,0.0,center,no
+161,2,3543,Spell Table 55,text,309.533,377.83,87.083,18.0,0.0,left,yes
+162,2,3545,Spell Table 56,text,17.836,401.52,20.595,14.0,0.0,center,no
+163,2,3547,Spell Table 57,text,43.01,401.52,109.405,14.0,0.0,left,no
+164,2,3549,Spell Table 58,text,157.01,401.52,29.885,14.0,0.0,center,no
+165,2,3551,Spell Table 59,text,191.493,401.52,41.785,14.0,0.0,center,no
+166,2,3553,Spell Table 60,text,309.533,397.57,87.083,18.0,0.0,left,yes
+167,2,3555,Spell Table 61,text,17.836,421.25,20.595,14.0,0.0,center,no
+168,2,3557,Spell Table 62,text,43.01,421.25,109.405,14.0,0.0,left,no
+169,2,3559,Spell Table 63,text,157.01,421.25,29.885,14.0,0.0,center,no
+170,2,3561,Spell Table 64,text,191.493,421.25,41.785,14.0,0.0,center,no
+171,2,3563,Spell Table 65,text,309.533,417.3,87.083,18.0,0.0,left,yes
+172,2,3565,Spell Table 66,text,17.836,440.98,20.595,14.0,0.0,center,no
+173,2,3567,Spell Table 67,text,43.01,440.98,109.405,14.0,0.0,left,no
+174,2,3569,Spell Table 68,text,157.01,440.98,29.885,14.0,0.0,center,no
+175,2,3571,Spell Table 69,text,191.493,440.98,41.785,14.0,0.0,center,no
+176,2,3573,Spell Table 70,text,309.533,437.04,87.083,18.0,0.0,left,yes
+177,2,3575,Spell Table 71,text,17.836,460.71,20.595,14.0,0.0,center,no
+178,2,3577,Spell Table 72,text,43.01,460.71,109.405,14.0,0.0,left,no
+179,2,3579,Spell Table 73,text,157.01,460.71,29.885,14.0,0.0,center,no
+180,2,3581,Spell Table 74,text,191.493,460.71,41.785,14.0,0.0,center,no
+181,2,3583,Spell Table 75,text,309.533,456.77,87.083,18.0,0.0,left,yes
+182,2,3585,Spell Table 76,text,17.836,480.44,20.595,14.0,0.0,center,no
+183,2,3587,Spell Table 77,text,43.01,480.44,109.405,14.0,0.0,left,no
+184,2,3589,Spell Table 78,text,157.01,480.44,29.885,14.0,0.0,center,no
+185,2,3591,Spell Table 79,text,191.493,480.44,41.785,14.0,0.0,center,no
+186,2,3593,Spell Table 80,text,309.533,476.51,87.083,18.0,0.0,left,yes
+187,2,3595,Spell Table 81,text,17.836,500.17,20.595,14.0,0.0,center,no
+188,2,3597,Spell Table 82,text,43.01,500.17,109.405,14.0,0.0,left,no
+189,2,3599,Spell Table 83,text,157.01,500.17,29.885,14.0,0.0,center,no
+190,2,3601,Spell Table 84,text,191.493,500.17,41.785,14.0,0.0,center,no
+191,2,3603,Spell Table 85,text,309.533,496.24,87.083,18.0,0.0,left,yes
+192,2,3605,Spell Table 86,text,17.836,519.9,20.595,14.0,0.0,center,no
+193,2,3607,Spell Table 87,text,43.01,519.9,109.405,14.0,0.0,left,no
+194,2,3609,Spell Table 88,text,157.01,519.9,29.885,14.0,0.0,center,no
+195,2,3611,Spell Table 89,text,191.493,519.9,41.785,14.0,0.0,center,no
+196,2,3613,Spell Table 90,text,309.533,515.98,87.083,18.0,0.0,left,yes
+197,2,3615,Spell Table 91,text,17.836,539.63,20.595,14.0,0.0,center,no
+198,2,3617,Spell Table 92,text,43.01,539.63,109.405,14.0,0.0,left,no
+199,2,3619,Spell Table 93,text,157.01,539.63,29.885,14.0,0.0,center,no
+200,2,3621,Spell Table 94,text,191.493,539.63,41.785,14.0,0.0,center,no
+201,2,3623,Spell Table 95,text,309.533,535.71,87.083,18.0,0.0,left,yes
+202,2,3625,Spell Table 96,text,17.836,559.36,20.595,14.0,0.0,center,no
+203,2,3627,Spell Table 97,text,43.01,559.36,109.405,14.0,0.0,left,no
+204,2,3629,Spell Table 98,text,157.01,559.36,29.885,14.0,0.0,center,no
+205,2,3631,Spell Table 99,text,191.493,559.36,41.785,14.0,0.0,center,no
+206,2,3633,Spell Table 100,text,309.533,555.45,87.083,18.0,0.0,left,yes
+207,2,3635,Spell Table 101,text,17.836,579.09,20.595,14.0,0.0,center,no
+208,2,3637,Spell Table 102,text,43.01,579.09,109.405,14.0,0.0,left,no
+209,2,3639,Spell Table 103,text,157.01,579.09,29.885,14.0,0.0,center,no
+210,2,3641,Spell Table 104,text,191.493,579.09,41.785,14.0,0.0,center,no
+211,2,3643,Spell Table 105,text,309.533,575.18,87.083,18.0,0.0,left,yes
+212,2,3645,Spell Table 106,text,17.836,598.82,20.595,14.0,0.0,center,no
+213,2,3647,Spell Table 107,text,43.01,598.82,109.405,14.0,0.0,left,no
+214,2,3649,Spell Table 108,text,157.01,598.82,29.885,14.0,0.0,center,no
+215,2,3651,Spell Table 109,text,191.493,598.82,41.785,14.0,0.0,center,no
+216,2,3653,Spell Table 110,text,309.533,594.92,87.083,18.0,0.0,left,yes
+217,2,3655,Spell Table 111,text,17.836,618.55,20.595,14.0,0.0,center,no
+218,2,3657,Spell Table 112,text,43.01,618.55,109.405,14.0,0.0,left,no
+219,2,3659,Spell Table 113,text,157.01,618.55,29.885,14.0,0.0,center,no
+220,2,3661,Spell Table 114,text,191.493,618.55,41.785,14.0,0.0,center,no
+221,2,3663,Spell Table 115,text,309.533,614.65,87.083,18.0,0.0,left,yes
+222,2,3665,Spell Table 116,text,17.836,638.28,20.595,14.0,0.0,center,no
+223,2,3667,Spell Table 117,text,43.01,638.28,109.405,14.0,0.0,left,no
+224,2,3669,Spell Table 118,text,157.01,638.28,29.885,14.0,0.0,center,no
+225,2,3671,Spell Table 119,text,191.493,638.28,41.785,14.0,0.0,center,no
+226,2,3673,Spell Table 120,text,309.533,634.39,87.083,18.0,0.0,left,yes
+227,2,3675,Spell Table 121,text,17.836,658.01,20.595,14.0,0.0,center,no
+228,2,3677,Spell Table 122,text,43.01,658.01,109.405,14.0,0.0,left,no
+229,2,3679,Spell Table 123,text,157.01,658.01,29.885,14.0,0.0,center,no
+230,2,3681,Spell Table 124,text,191.493,658.01,41.785,14.0,0.0,center,no
+231,2,3683,Spell Table 125,text,309.533,654.12,87.083,18.0,0.0,left,yes
+232,2,3685,Spell Table 126,text,17.836,677.74,20.595,14.0,0.0,center,no
+233,2,3687,Spell Table 127,text,43.01,677.74,109.405,14.0,0.0,left,no
+234,2,3689,Spell Table 128,text,191.493,677.74,41.785,14.0,0.0,center,no
+235,2,3691,Spell Table 129,text,309.533,673.86,87.083,18.0,0.0,left,yes
+236,2,3693,Spell Table 130,text,17.836,697.47,20.595,14.0,0.0,center,no
+237,2,3695,Spell Table 131,text,43.01,697.47,109.405,14.0,0.0,left,no
+238,2,3697,Spell Table 132,text,157.01,677.74,29.885,14.0,0.0,center,no
+239,2,3699,Spell Table 133,text,191.493,697.47,41.785,14.0,0.0,center,no
+240,2,3701,Spell Table 134,text,309.533,693.59,87.083,18.0,0.0,left,yes
+241,2,3703,Spell Table 135,text,43.01,717.2,109.405,14.0,0.0,left,no
+242,2,3705,Spell Table 136,text,17.836,717.2,20.595,14.0,0.0,center,no
+243,2,3707,Spell Table 137,text,157.01,697.47,29.885,14.0,0.0,center,no
+244,2,3709,Spell Table 138,text,157.01,717.2,29.885,14.0,0.0,center,no
+245,2,3711,Spell Table 139,text,191.493,717.2,41.785,14.0,0.0,center,no
+246,2,3713,Spell Table 140,text,309.533,713.33,87.083,18.0,0.0,left,yes
+247,2,3715,Spell Table 141,text,17.836,736.93,20.595,14.0,0.0,center,no
+248,2,3717,Spell Table 142,text,43.01,736.93,109.405,14.0,0.0,left,no
+249,2,3719,Spell Table 143,text,157.01,736.93,29.885,14.0,0.0,center,no
+250,2,3721,Spell Table 144,text,191.493,736.93,41.785,14.0,0.0,center,no
+251,2,3723,Spell Table 145,text,309.533,733.06,87.083,18.0,0.0,left,yes
+252,2,3725,Spell Table 146,text,17.836,756.66,20.595,14.0,0.0,center,no
+253,2,3727,Spell Table 147,text,43.01,756.66,109.405,14.0,0.0,left,no
+254,2,3729,Spell Table 148,text,157.01,756.66,29.885,14.0,0.0,center,no
+255,2,3731,Spell Table 149,text,191.493,756.66,41.785,14.0,0.0,center,no
+256,2,3733,Spell Table 150,text,309.533,752.8,87.083,18.0,0.0,left,yes
+257,2,3735,Appearance,text,414.52,34.57,184.12,69.75,0.0,left,yes
+258,2,3737,Backstory,text,414.52,141.67,184.12,141.97,0.0,left,yes
+259,2,3739,Alignment,text,414.52,294.19,184.12,16.16,0.0,left,no
+260,2,3741,Languages,text,414.52,348.28,184.12,32.6,0.0,left,yes
+261,2,3743,Equipment,text,414.35,417.09,184.12,180.44,0.0,left,yes
+262,2,3745,Magic Item Attunement 1,text,437.78,603.802,156.38,19.0,0.0,left,no
+263,2,3747,Magic Item Attunement 2,text,437.89,624.091,156.17,19.0,0.0,left,no
+264,2,3749,Magic Item Attunement 3,text,438.11,644.411,156.17,19.0,0.0,left,no
+265,2,3751,Spellcasting Ability,text,25.213,18.377,110.17,18.0,18.0,left,no
+266,2,3753,Spellcasting Modifier,text,13.25,48.79,34.372,27.344,20.0,center,no
+267,2,3755,Spell Save DC,text,13.25,76.903,34.372,27.344,20.0,center,no
+268,2,3757,Spell Attack Bonus,text,13.25,105.021,34.372,27.344,20.0,center,no
+269,2,3759,Total Spell Slots1,text,184.45,86.75,20.037,13.03,12.0,center,no
+270,2,3761,Total Spell Slots2,text,273.77,86.75,20.037,13.03,12.0,center,no
+271,2,3763,Total Spell Slots3,text,353.49,86.75,20.037,13.03,12.0,center,no
+272,2,3765,Total Spell Slots4,text,184.25,101.0,20.037,13.03,12.0,center,no
+273,2,3767,Total Spell Slots5,text,273.76,101.0,20.037,13.03,12.0,center,no
+274,2,3769,Total Spell Slots6,text,353.48,101.0,20.037,13.03,12.0,center,no
+275,2,3771,Total Spell Slots7,text,184.26,115.25,20.037,13.03,12.0,center,no
+276,2,3773,Total Spell Slots8,text,273.76,115.25,20.037,13.03,12.0,center,no
+277,2,3775,Total Spell Slots9,text,353.48,115.25,20.037,13.03,12.0,center,no
+278,2,3777,Spell Table 151,checkbox,242.64,186.74,8.64,8.97,,,
+279,2,3780,Spell Table 152,checkbox,242.64,206.5,8.64,8.97,,,
+280,2,3783,Spell Table 153,checkbox,242.64,226.27,8.64,8.97,,,
+281,2,3786,Spell Table 154,checkbox,242.64,246.03,8.64,8.97,,,
+282,2,3789,Spell Table 155,checkbox,242.64,265.79,8.64,8.97,,,
+283,2,3792,Spell Table 156,checkbox,242.64,285.56,8.64,8.97,,,
+284,2,3795,Spell Table 157,checkbox,242.64,305.32,8.64,8.97,,,
+285,2,3798,Spell Table 158,checkbox,264.56,186.41,8.64,8.97,,,
+286,2,3801,Spell Table 159,checkbox,264.56,206.17,8.64,8.97,,,
+287,2,3804,Spell Table 160,checkbox,264.56,225.93,8.64,8.97,,,
+288,2,3807,Spell Table 161,checkbox,264.56,245.7,8.64,8.97,,,
+289,2,3810,Spell Table 162,checkbox,264.56,265.46,8.64,8.97,,,
+290,2,3813,Spell Table 163,checkbox,264.56,285.23,8.64,8.97,,,
+291,2,3816,Spell Table 164,checkbox,264.56,304.99,8.64,8.97,,,
+292,2,3819,Spell Table 165,checkbox,286.82,186.41,8.3,9.13,,,
+293,2,3822,Spell Table 166,checkbox,286.82,206.17,8.3,9.14,,,
+294,2,3825,Spell Table 167,checkbox,286.82,225.93,8.3,9.13,,,
+295,2,3828,Spell Table 168,checkbox,286.82,245.7,8.3,9.13,,,
+296,2,3831,Spell Table 169,checkbox,286.82,265.46,8.3,9.14,,,
+297,2,3834,Spell Table 170,checkbox,286.82,285.23,8.3,9.13,,,
+298,2,3837,Spell Table 171,checkbox,286.82,304.99,8.3,9.13,,,
+299,2,3840,Spell Table 172,checkbox,242.36,561.58,8.86,9.3,,,
+300,2,3843,Spell Table 173,checkbox,242.7,324.75,8.86,9.3,,,
+301,2,3846,Spell Table 174,checkbox,242.7,344.68,8.86,9.3,,,
+302,2,3849,Spell Table 175,checkbox,242.7,364.17,8.86,9.3,,,
+303,2,3852,Spell Table 176,checkbox,242.81,384.21,8.86,9.3,,,
+304,2,3855,Spell Table 177,checkbox,242.7,403.92,8.86,9.3,,,
+305,2,3858,Spell Table 178,checkbox,242.7,423.51,8.86,9.3,,,
+306,2,3861,Spell Table 179,checkbox,242.59,443.22,8.86,9.3,,,
+307,2,3864,Spell Table 180,checkbox,242.81,463.04,8.86,9.3,,,
+308,2,3867,Spell Table 181,checkbox,242.59,482.75,8.86,9.3,,,
+309,2,3870,Spell Table 182,checkbox,242.59,502.35,8.86,9.3,,,
+310,2,3873,Spell Table 183,checkbox,242.7,522.05,8.86,9.3,,,
+311,2,3876,Spell Table 184,checkbox,242.36,541.76,8.86,9.3,,,
+312,2,3879,Spell Table 185,checkbox,264.51,561.58,8.41,8.86,,,
+313,2,3882,Spell Table 186,checkbox,264.84,324.75,8.41,8.86,,,
+314,2,3885,Spell Table 187,checkbox,264.84,344.68,8.41,8.86,,,
+315,2,3888,Spell Table 188,checkbox,264.84,364.17,8.41,8.86,,,
+316,2,3891,Spell Table 189,checkbox,264.95,384.21,8.41,8.86,,,
+317,2,3894,Spell Table 190,checkbox,264.84,403.92,8.41,8.86,,,
+318,2,3897,Spell Table 191,checkbox,264.84,423.51,8.41,8.86,,,
+319,2,3900,Spell Table 192,checkbox,264.73,443.22,8.42,8.86,,,
+320,2,3903,Spell Table 193,checkbox,264.95,463.04,8.41,8.86,,,
+321,2,3906,Spell Table 194,checkbox,264.73,482.75,8.42,8.86,,,
+322,2,3909,Spell Table 195,checkbox,264.73,502.35,8.42,8.86,,,
+323,2,3912,Spell Table 196,checkbox,264.84,522.05,8.41,8.86,,,
+324,2,3915,Spell Table 197,checkbox,264.51,541.76,8.42,8.86,,,
+325,2,3918,Spell Table 198,checkbox,286.65,561.58,8.42,8.86,,,
+326,2,3921,Spell Table 199,checkbox,286.98,324.75,8.42,8.86,,,
+327,2,3924,Spell Table 200,checkbox,286.98,344.68,8.42,8.86,,,
+328,2,3927,Spell Table 201,checkbox,286.98,364.17,8.42,8.86,,,
+329,2,3930,Spell Table 202,checkbox,287.09,384.21,8.42,8.86,,,
+330,2,3933,Spell Table 203,checkbox,286.98,403.92,8.42,8.86,,,
+331,2,3936,Spell Table 204,checkbox,286.98,423.51,8.42,8.86,,,
+332,2,3939,Spell Table 205,checkbox,286.87,443.22,8.41,8.86,,,
+333,2,3942,Spell Table 206,checkbox,286.98,462.82,8.42,8.86,,,
+334,2,3945,Spell Table 207,checkbox,286.87,482.75,8.41,8.86,,,
+335,2,3948,Spell Table 208,checkbox,286.87,502.35,8.41,8.86,,,
+336,2,3951,Spell Table 209,checkbox,286.98,522.05,8.42,8.86,,,
+337,2,3954,Spell Table 210,checkbox,286.65,541.76,8.42,8.86,,,
+338,2,3957,Spell Table 211,checkbox,242.7,581.18,8.86,9.3,,,
+339,2,3960,Spell Table 212,checkbox,242.7,600.89,8.86,9.3,,,
+340,2,3963,Spell Table 213,checkbox,242.7,620.59,8.86,9.3,,,
+341,2,3966,Spell Table 214,checkbox,242.7,640.3,8.86,9.3,,,
+342,2,3969,Spell Table 215,checkbox,242.7,660.01,8.86,9.3,,,
+343,2,3972,Spell Table 216,checkbox,242.7,679.72,8.86,9.3,,,
+344,2,3975,Spell Table 217,checkbox,242.7,699.43,8.86,9.3,,,
+345,2,3978,Spell Table 218,checkbox,242.7,719.13,8.86,9.3,,,
+346,2,3981,Spell Table 219,checkbox,242.7,738.84,8.86,9.3,,,
+347,2,3984,Spell Table 220,checkbox,242.7,758.55,8.86,9.3,,,
+348,2,3987,Spell Table 221,checkbox,264.84,581.18,8.41,8.86,,,
+349,2,3990,Spell Table 222,checkbox,264.84,600.89,8.41,8.86,,,
+350,2,3993,Spell Table 223,checkbox,264.84,620.59,8.41,8.86,,,
+351,2,3996,Spell Table 224,checkbox,264.84,640.3,8.41,8.86,,,
+352,2,3999,Spell Table 225,checkbox,264.84,660.01,8.41,8.86,,,
+353,2,4002,Spell Table 226,checkbox,264.84,679.72,8.41,8.86,,,
+354,2,4005,Spell Table 227,checkbox,264.84,699.43,8.41,8.86,,,
+355,2,4008,Spell Table 228,checkbox,264.84,719.13,8.41,8.86,,,
+356,2,4011,Spell Table 229,checkbox,264.84,738.84,8.41,8.86,,,
+357,2,4014,Spell Table 230,checkbox,264.84,758.55,8.41,8.86,,,
+358,2,4017,Spell Table 231,checkbox,286.76,581.18,8.42,8.86,,,
+359,2,4020,Spell Table 232,checkbox,286.76,600.89,8.42,8.86,,,
+360,2,4023,Spell Table 233,checkbox,286.76,620.59,8.42,8.86,,,
+361,2,4026,Spell Table 234,checkbox,286.76,640.3,8.42,8.86,,,
+362,2,4029,Spell Table 235,checkbox,286.76,660.01,8.42,8.86,,,
+363,2,4032,Spell Table 236,checkbox,286.76,679.72,8.42,8.86,,,
+364,2,4035,Spell Table 237,checkbox,286.76,699.43,8.42,8.86,,,
+365,2,4038,Spell Table 238,checkbox,286.76,719.13,8.42,8.86,,,
+366,2,4041,Spell Table 239,checkbox,286.76,738.84,8.42,8.86,,,
+367,2,4044,Spell Table 240,checkbox,286.76,758.55,8.42,8.86,,,

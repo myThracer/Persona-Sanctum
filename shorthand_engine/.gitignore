@@ -1,0 +1,15 @@
+# Local 5etools reference JSON mirror (keep local, do not commit)
+reference_data/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

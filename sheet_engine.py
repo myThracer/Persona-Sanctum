@@ -1,0 +1,2968 @@
+﻿import sys
+
+
+
+
+
+import csv
+
+
+
+
+
+import json
+
+
+
+
+
+import os
+
+
+
+
+
+import re
+
+
+
+
+
+import pymupdf
+
+
+
+
+
+
+
+
+
+
+
+SCRIPT_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+
+
+
+
+PARENT_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(SCRIPT_DIR)
+
+
+
+
+
+USER_ENGINE_DIR = os.path.join(PARENT_DIR, "user_data")
+_ACTIVE_ENGINE = USER_ENGINE_DIR if os.path.isdir(os.path.join(USER_ENGINE_DIR, "output")) else os.path.join(SCRIPT_DIR, "shorthand_engine")
+SHORTHAND_OUT = os.path.join(_ACTIVE_ENGINE, "output")
+
+
+
+
+
+CONDENSED_DIR = os.path.join(SHORTHAND_OUT, "Condensed")
+
+
+
+
+
+REF_DATA_DIR = os.path.join(_ACTIVE_ENGINE, "reference_data", "data")
+
+
+
+
+
+PERSONAS_DIR = os.path.join(PARENT_DIR, "Personas")
+
+
+
+
+
+os.makedirs(PERSONAS_DIR, exist_ok=True)
+
+
+
+
+
+
+
+
+
+
+
+ALLOWED_SOURCES = {"XPHB", "XDMG", "XMM", "EFA", "FRHoF", "BGG", "PSX"}
+
+
+
+
+
+RARITY_ORDER = {"none": 0, "common": 1, "uncommon": 2, "rare": 3, "very rare": 4, "legendary": 5, "artifact": 6}
+
+
+
+
+
+ABILITY_INDEX = {"Strength": 1, "Dexterity": 2, "Constitution": 3, "Intelligence": 4, "Wisdom": 5, "Charisma": 6}
+
+
+
+
+
+AB_SHORT_TO_FULL = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}
+
+
+
+
+
+SAVE_TO_CB = {"Strength": "Proficiency3", "Dexterity": "Proficiency7", "Constitution": "Proficiency15", "Intelligence": "Proficiency1", "Wisdom": "Proficiency12", "Charisma": "Proficiency20"}
+
+
+
+
+
+
+
+
+
+
+
+SKILL_DEFS = {
+
+
+
+
+
+    "Skill1": ("Strength", "Proficiency3"), "Skill2": ("Strength", "Proficiency5"),
+
+
+
+
+
+    "Skill3": ("Dexterity", "Proficiency7"), "Skill4": ("Dexterity", "Proficiency9"),
+
+
+
+
+
+    "Skill5": ("Dexterity", "Proficiency11"), "Skill6": ("Dexterity", "Proficiency13"),
+
+
+
+
+
+    "Skill7": ("Constitution", "Proficiency15"),
+
+
+
+
+
+    "Skill8": ("Intelligence", "Proficiency1"), "Skill9": ("Intelligence", "Proficiency2"),
+
+
+
+
+
+    "Skill10": ("Intelligence", "Proficiency4"), "Skill11": ("Intelligence", "Proficiency8"),
+
+
+
+
+
+    "Skill12": ("Intelligence", "Proficiency10"), "Skill13": ("Intelligence", "Proficiency6"),
+
+
+
+
+
+    "Skill14": ("Wisdom", "Proficiency12"), "Skill15": ("Wisdom", "Proficiency14"),
+
+
+
+
+
+    "Skill16": ("Wisdom", "Proficiency16"), "Skill17": ("Wisdom", "Proficiency18"),
+
+
+
+
+
+    "Skill18": ("Wisdom", "Proficiency19"), "Skill19": ("Wisdom", "Proficiency21"),
+
+
+
+
+
+    "Skill20": ("Charisma", "Proficiency20"), "Skill21": ("Charisma", "Proficiency22"),
+
+
+
+
+
+    "Skill22": ("Charisma", "Proficiency23"), "Skill23": ("Charisma", "Proficiency24"),
+
+
+
+
+
+    "Skill24": ("Charisma", "Proficiency25"),
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+SKILL_NAME_TO_CB = {
+
+
+
+
+
+    "athletics": "Proficiency5", "acrobatics": "Proficiency9", "sleight of hand": "Proficiency11",
+
+
+
+
+
+    "stealth": "Proficiency13", "arcana": "Proficiency2", "history": "Proficiency4",
+
+
+
+
+
+    "investigation": "Proficiency8", "nature": "Proficiency10", "religion": "Proficiency6",
+
+
+
+
+
+    "animal handling": "Proficiency14", "insight": "Proficiency16", "medicine": "Proficiency18",
+
+
+
+
+
+    "perception": "Proficiency19", "survival": "Proficiency21", "deception": "Proficiency22",
+
+
+
+
+
+    "intimidation": "Proficiency23", "performance": "Proficiency24", "persuasion": "Proficiency25",
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+CLASS_STARTING_GOLD = {
+
+
+
+
+
+    "Artificer": 150, "Barbarian": 75, "Bard": 100, "Cleric": 110, "Druid": 50,
+
+
+
+
+
+    "Fighter": 155, "Monk": 50, "Paladin": 150, "Ranger": 150, "Rogue": 100,
+
+
+
+
+
+    "Sorcerer": 50, "Warlock": 100, "Wizard": 55,
+
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+FULL_SLOTS = "0,0,0,0,0,0,0,0,0|2,0,0,0,0,0,0,0,0|3,0,0,0,0,0,0,0,0|4,2,0,0,0,0,0,0,0|4,3,0,0,0,0,0,0,0|4,3,2,0,0,0,0,0,0|4,3,3,0,0,0,0,0,0|4,3,3,1,0,0,0,0,0|4,3,3,2,0,0,0,0,0|4,3,3,3,1,0,0,0,0|4,3,3,3,2,0,0,0,0|4,3,3,3,2,1,0,0,0|4,3,3,3,2,1,0,0,0|4,3,3,3,2,1,1,0,0|4,3,3,3,2,1,1,0,0|4,3,3,3,2,1,1,1,0|4,3,3,3,2,1,1,1,0|4,3,3,3,3,1,1,1,1|4,3,3,3,3,2,1,1,1|4,3,3,3,3,2,2,1,1|4,3,3,3,3,2,2,2,1".split("|")
+
+
+
+
+
+HALF_SLOTS = "0,0,0,0,0,0,0,0,0|2,0,0,0,0,0,0,0,0|2,0,0,0,0,0,0,0,0|3,0,0,0,0,0,0,0,0|3,0,0,0,0,0,0,0,0|4,2,0,0,0,0,0,0,0|4,2,0,0,0,0,0,0,0|4,3,0,0,0,0,0,0,0|4,3,0,0,0,0,0,0,0|4,3,2,0,0,0,0,0,0|4,3,2,0,0,0,0,0,0|4,3,3,0,0,0,0,0,0|4,3,3,0,0,0,0,0,0|4,3,3,1,0,0,0,0,0|4,3,3,1,0,0,0,0,0|4,3,3,2,0,0,0,0,0|4,3,3,2,0,0,0,0|4,3,3,3,1,0,0,0,0|4,3,3,3,1,0,0,0,0|4,3,3,3,2,0,0,0,0|4,3,3,3,2,0,0,0,0".split("|")
+
+
+
+
+
+THIRD_SLOTS = "0,0,0,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0|0,0,0,0,0,0,0,0,0|2,0,0,0,0,0,0,0,0|3,0,0,0,0,0,0,0,0|3,0,0,0,0,0,0,0,0|3,0,0,0,0,0,0,0,0|4,2,0,0,0,0,0,0,0|4,2,0,0,0,0,0,0,0|4,2,0,0,0,0,0,0,0|4,3,0,0,0,0,0,0,0|4,3,0,0,0,0,0,0,0|4,3,0,0,0,0,0,0,0|4,3,2,0,0,0,0,0,0|4,3,2,0,0,0,0,0,0|4,3,2,0,0,0,0,0,0|4,3,3,0,0,0,0,0,0|4,3,3,0,0,0,0,0,0|4,3,3,0,0,0,0,0,0|4,3,3,1,0,0,0,0,0|4,3,3,1,0,0,0,0,0".split("|")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def find_latest_template(prefix="2024_Template_v"):
+
+
+
+
+
+    pattern = re.compile(rf"^{re.escape(prefix)}(\d+)(?:_fillable)?\.pdf$", re.IGNORECASE)
+
+
+
+
+
+    matches = []
+
+
+
+
+
+    for base in (SCRIPT_DIR, PARENT_DIR):
+
+
+
+
+
+        for root, _, files in os.walk(base):
+
+
+
+
+
+            for name in files:
+
+
+
+
+
+                m = pattern.match(name)
+
+
+
+
+
+                if m:
+
+
+
+
+
+                    matches.append((int(m.group(1)), os.path.join(root, name)))
+
+
+
+
+
+    if not matches:
+
+
+
+
+
+        raise FileNotFoundError(f"Could not find {prefix}*.pdf in {PARENT_DIR}")
+
+
+
+
+
+    return max(matches)[-1][1]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def _read_csv(path):
+
+
+
+
+
+    if not os.path.isfile(path):
+
+
+
+
+
+        return []
+
+
+
+
+
+    with open(path, mode="r", encoding="utf-8-sig", newline="") as f:
+
+
+
+
+
+        return list(csv.DictReader(f))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def _read_json(path):
+
+
+
+
+
+    if not os.path.isfile(path):
+
+
+
+
+
+        return {}
+
+
+
+
+
+    with open(path, mode="r", encoding="utf-8") as f:
+
+
+
+
+
+        return json.load(f)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def strip_5etools(text):
+
+
+
+
+
+    if not isinstance(text, str):
+
+
+
+
+
+        return ""
+
+
+
+
+
+    return re.sub(r"\{@[a-zA-Z]+\s+([^|}]+)(?:\|[^}]*)?\}", r"\1", text)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def flatten_entries(entries):
+
+
+
+
+
+    parts = []
+
+
+
+
+
+    if isinstance(entries, str):
+
+
+
+
+
+        parts.append(strip_5etools(entries))
+
+
+
+
+
+    elif isinstance(entries, list):
+
+
+
+
+
+        for item in entries:
+
+
+
+
+
+            parts.append(flatten_entries(item))
+
+
+
+
+
+    elif isinstance(entries, dict):
+
+
+
+
+
+        if entries.get("name"):
+
+
+
+
+
+            parts.append(f"{entries['name']}:")
+
+
+
+
+
+        for key in ("entries", "items"):
+
+
+
+
+
+            if key in entries:
+
+
+
+
+
+                parts.append(flatten_entries(entries[key]))
+
+
+
+
+
+    return " ".join(p.strip() for p in parts if p and p.strip())
+
+
+
+
+
+def pick_condensed_text(row, mode="Condensed"):
+
+
+
+
+
+    if mode == "Full Text":
+
+
+
+
+
+        return row.get("Original") or row.get("Condensed") or row.get("Max_Column") or ""
+
+
+
+
+
+    if mode == "Max Shorthand":
+
+
+
+
+
+        return row.get("Max_Column") or row.get("Max_Card") or row.get("Max_Condensed") or row.get("Condensed") or row.get("Original") or ""
+
+
+
+
+
+    return row.get("Condensed") or row.get("Max_Column") or row.get("Original") or ""
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def load_shorthand_glossary():
+
+
+
+
+
+    glossary = {}
+
+
+
+
+
+    for root, _, files in os.walk(os.path.join(SCRIPT_DIR, "shorthand_engine")):
+
+
+
+
+
+        for fn in files:
+
+
+
+
+
+            if fn.endswith(".csv") and ("registry" in fn.lower() or "shorthand" in fn.lower() or "abbrev" in fn.lower()):
+
+
+
+
+
+                for row in _read_csv(os.path.join(root, fn)):
+
+
+
+
+
+                    terms = [t.strip() for t in (row.get("Full Term") or "").split("/") if t.strip()]
+
+
+
+
+
+                    pref = (row.get("Preferred") or "").strip().lstrip("'")
+
+
+
+
+
+                    comp = (row.get("Compact/Symbol") or "").strip().lstrip("'")
+
+
+
+
+
+                    if terms and (pref or comp):
+
+
+
+
+
+                        glossary[terms[0]] = (pref or comp, comp or pref)
+
+
+
+
+
+    return glossary
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SHORTHAND_GLOSSARY = load_shorthand_glossary()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def format_reference_text(row, mode="Condensed"):
+
+
+
+
+
+    base = row.get("Original") or row.get("Condensed") or row.get("Max_Column") or ""
+
+
+
+
+
+    if mode == "Full Text" or not base:
+
+
+
+
+
+        return base
+
+
+
+
+
+    out = base
+
+
+
+
+
+    for term in sorted(SHORTHAND_GLOSSARY.keys(), key=len, reverse=True):
+
+
+
+
+
+        pref, comp = SHORTHAND_GLOSSARY[term]
+
+
+
+
+
+        tok = pref if mode == "Max Shorthand" else comp
+
+
+
+
+
+        if not tok or tok.lower() == term.lower():
+
+
+
+
+
+            continue
+
+
+
+
+
+        pattern = re.compile(rf"(?<![\w(])({re.escape(term)}s?)(?![\w)])", re.IGNORECASE)
+
+
+
+
+
+        out = pattern.sub(lambda m, t=tok: f"{m.group(1)} ({t})", out, count=2)
+
+
+
+
+
+    return out
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class PersonaDatabase:
+
+
+
+
+
+    def __init__(self):
+
+
+
+
+
+        global _ACTIVE_ENGINE, SHORTHAND_OUT, CONDENSED_DIR, REF_DATA_DIR
+        _ACTIVE_ENGINE = USER_ENGINE_DIR if os.path.isdir(os.path.join(USER_ENGINE_DIR, "output")) else os.path.join(SCRIPT_DIR, "shorthand_engine")
+        SHORTHAND_OUT = os.path.join(_ACTIVE_ENGINE, "output")
+        CONDENSED_DIR = os.path.join(SHORTHAND_OUT, "Condensed")
+        REF_DATA_DIR = os.path.join(_ACTIVE_ENGINE, "reference_data", "data")
+        self.class_features = _read_csv(os.path.join(SHORTHAND_OUT, "2024_class_features.csv"))
+
+
+
+
+
+        self.spells = _read_csv(os.path.join(SHORTHAND_OUT, "2024_spells.csv"))
+
+
+
+
+
+        self.equip_1line = {r["Name"].strip(): r for r in _read_csv(os.path.join(SHORTHAND_OUT, "2024_equipment_1line.csv")) if r.get("Name")}
+
+
+
+
+
+        self.feats_cond = {r["Name"].strip(): r for r in _read_csv(os.path.join(CONDENSED_DIR, "2024_feats_condensed.csv")) if r.get("Name")}
+
+
+
+
+
+        self.items_cond = {r["Name"].strip(): r for r in _read_csv(os.path.join(CONDENSED_DIR, "2024_items_condensed.csv")) if r.get("Name")}
+
+
+
+
+
+        self.sb_cond = _read_csv(os.path.join(CONDENSED_DIR, "2024_species_and_backgrounds_condensed.csv"))
+
+
+
+
+
+        self.feat_cond_by_name = {r["Name"].strip().lower(): r for r in _read_csv(os.path.join(CONDENSED_DIR, "2024_features_condensed.csv")) if r.get("Name")}
+
+
+
+
+
+        self.class_meta, self.subclasses_by_class, self.class_json_data = {}, {}, {}
+
+
+
+
+
+
+
+
+
+
+
+        class_dir = os.path.join(REF_DATA_DIR, "class")
+
+
+
+
+
+        if os.path.isdir(class_dir):
+
+
+
+
+
+            for fn in os.listdir(class_dir):
+
+
+
+
+
+                if fn.startswith("class-") and fn.endswith(".json"):
+
+
+
+
+
+                    data = _read_json(os.path.join(class_dir, fn))
+
+
+
+
+
+                    for c in data.get("class", []):
+
+
+
+
+
+                        if c.get("source") not in ALLOWED_SOURCES:
+
+
+
+
+
+                            continue
+
+
+
+
+
+                        cname = c["name"]
+
+
+
+
+
+                        self.class_json_data[cname] = data
+
+
+
+
+
+                        saves = [AB_SHORT_TO_FULL[s.lower()] for s in c.get("proficiency", []) if s.lower() in AB_SHORT_TO_FULL]
+
+
+
+
+
+                        sk_list = c.get("startingProficiencies", {}).get("skills") or []
+
+
+
+
+
+                        choose = sk_list[0].get("choose", {}) if sk_list and isinstance(sk_list[0], dict) else {}
+
+
+
+
+
+                        self.class_meta[cname] = {
+
+
+
+
+
+                            "hd": c.get("hd", {}).get("faces", 8),
+
+
+
+
+
+                            "saves": saves,
+
+
+
+
+
+                            "skill_count": choose.get("count", 2),
+
+
+
+
+
+                            "skill_pool": [s.title() for s in choose.get("from", [])],
+
+
+
+
+
+                            "armor_profs": [str(a).lower() for a in c.get("startingProficiencies", {}).get("armor", [])],
+
+
+                            "weapon_profs": [str(w).lower() for w in c.get("startingProficiencies", {}).get("weapons", [])],
+
+
+                            "start_eq": [strip_5etools(x) for x in c.get("startingEquipment", {}).get("default", [])],
+
+
+
+
+
+                        }
+
+
+
+
+
+                    subs = [sc["name"] for sc in data.get("subclass", []) if sc.get("source") in ALLOWED_SOURCES]
+
+
+
+
+
+                    if subs and data.get("class"):
+
+
+
+
+
+                        self.subclasses_by_class[data["class"][0].get("name", "")] = sorted(set(subs))
+
+
+
+
+
+
+
+
+
+
+
+        self.classes = sorted(self.class_meta.keys()) or sorted({r["Class"].strip() for r in self.class_features if r.get("Class")})
+
+
+
+
+
+        self.species_list = sorted({r["Name"].strip() for r in self.sb_cond if r.get("Type") == "race"})
+
+
+
+
+
+        self.backgrounds_list = sorted({r["Name"].strip() for r in self.sb_cond if r.get("Type") == "background"})
+
+
+
+
+
+
+
+
+
+
+
+        self.bg_meta = {}
+
+
+
+
+
+        for b in _read_json(os.path.join(REF_DATA_DIR, "backgrounds.json")).get("background", []):
+
+
+
+
+
+            if b.get("source") in ALLOWED_SOURCES:
+
+
+
+
+
+                feats = [list(f.keys())[0].split("|")[0].title() for f in b.get("feats", []) if isinstance(f, dict) and f]
+
+
+
+
+
+                skills = [k.title() for sp in b.get("skillProficiencies", []) if isinstance(sp, dict) for k, v in sp.items() if v is True]
+
+
+
+
+
+                seq = b.get("startingEquipment")
+
+
+
+
+
+                eq_list = [strip_5etools(x) for x in seq[0].get("default", [])] if isinstance(seq, list) and seq and isinstance(seq[0], dict) else []
+
+
+
+
+
+                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": skills, "start_eq": eq_list}
+
+
+
+
+
+        self.feats_by_tier = {"Origin Feat": [], "General Feat": [], "Fighting Style Feat": [], "Epic Boon Feat": []}
+
+
+
+
+
+        self.feat_lookup, self.feat_json_by_name = {}, {}
+
+
+
+
+
+        cat_map = {"O": "Origin Feat", "G": "General Feat", "FS": "Fighting Style Feat", "EB": "Epic Boon Feat"}
+
+
+
+
+
+        for ft in _read_json(os.path.join(REF_DATA_DIR, "feats.json")).get("feat", []):
+
+
+
+
+
+            if ft.get("source") in ALLOWED_SOURCES:
+
+
+
+
+
+                tier = cat_map.get(ft.get("category", "G"), "General Feat")
+
+
+
+
+
+                row = self.feats_cond.get(ft["name"], {"Name": ft["name"], "Original": flatten_entries(ft.get("entries", []))})
+
+
+
+
+
+                self.feats_by_tier[tier].append(row)
+
+
+
+
+
+                self.feat_lookup[ft["name"]] = row
+
+
+                self.feat_json_by_name[ft["name"]] = ft
+
+
+
+
+
+
+
+
+
+
+
+        self.opt_by_type, self.choice_desc_lookup = {}, {}
+
+
+
+
+
+        for o in _read_json(os.path.join(REF_DATA_DIR, "optionalfeatures.json")).get("optionalfeature", []):
+
+
+
+
+
+            if o.get("source") in ALLOWED_SOURCES and o.get("name"):
+
+
+
+
+
+                oname = o["name"].strip()
+
+
+
+
+
+                crow = self.feat_cond_by_name.get(oname.lower())
+
+
+
+
+
+                orig = crow.get("Original") if crow and crow.get("Original") else flatten_entries(o.get("entries", []))
+
+
+
+
+
+                row = {"Name": oname, "Original": orig, "Condensed": crow.get("Condensed") if crow and crow.get("Condensed") else orig}
+
+
+
+
+
+                self.choice_desc_lookup[oname] = row
+
+
+
+
+
+                for ft in o.get("featureType", []):
+
+
+
+
+
+                    self.opt_by_type.setdefault(ft, []).append(row)
+
+
+
+
+
+
+
+
+
+
+
+        PROP_NAMES = {"A": "Ammunition", "F": "Finesse", "H": "Heavy", "L": "Light", "LD": "Loading", "R": "Reach", "T": "Thrown", "2H": "Two-Handed", "V": "Versatile", "S": "Special"}
+
+
+        DMG_NAMES = {"B": "Bludgeoning", "P": "Piercing", "S": "Slashing", "F": "Fire", "C": "Cold", "L": "Lightning", "A": "Acid", "T": "Thunder", "P": "Piercing", "N": "Necrotic", "R": "Radiant", "O": "Force", "Y": "Psychic"}
+
+
+        self.equipment_items = []
+
+
+        for fn in ("items-base.json", "items.json"):
+
+
+            for it in _read_json(os.path.join(REF_DATA_DIR, fn)).get("baseitem" if "base" in fn else "item", []):
+
+
+                if it.get("source") not in ALLOWED_SOURCES or it.get("name", "").strip().lower() == "psychic blade":
+
+
+                    continue
+
+
+                t = str(it.get("type", "")).split("|").pop(0)
+
+
+                is_magic = bool(it.get("rarity") and it.get("rarity") not in ("none", "unknown")) or bool(it.get("wondrous"))
+
+
+                cost_gp = round(float(it.get("value", 0)) / 100.0, 2)
+
+
+                wt_str = f"{it['weight']} lb." if it.get("weight") else "-"
+
+
+                stat_lines = []
+
+
+                if t in ("LA", "MA", "HA", "S"):
+
+
+                    ac_val = it.get("ac", 10)
+
+
+                    if t == "LA":
+
+
+                        ac_str, tag = f"AC {ac_val} + Dex", "[L]"
+
+
+                    elif t == "MA":
+
+
+                        ac_str, tag = f"AC {ac_val} + Dex (max 2)", "[M]"
+
+
+                    elif t == "HA":
+
+
+                        ac_str, tag = f"AC {ac_val}", "[H]"
+
+
+                    else:
+
+
+                        ac_str, tag = f"+{ac_val} AC", "[Shield]"
+
+
+                    cat = "Armor"
+
+
+                    stat_lines.append(f"Armor Class: {ac_str} | Cost: {cost_gp:g} gp | Weight: {wt_str}")
+
+
+                    if it.get("strength"):
+
+
+                        stat_lines.append(f"Strength Requirement: Str {it['strength']}")
+
+
+                    if it.get("stealth"):
+
+
+                        stat_lines.append("Stealth: Disadvantage")
+
+
+                elif t in ("M", "R") or it.get("weapon"):
+
+
+                    cat = "Weapons"
+
+
+                    wc = str(it.get("weaponCategory", "simple")).title()
+
+
+                    tag = f"[{wc}, Ranged]" if t == "R" else f"[{wc}]"
+
+
+                    dmg1 = it.get("dmg1", "")
+
+
+                    dtype = DMG_NAMES.get(str(it.get("dmgType", "")), str(it.get("dmgType", "")))
+
+
+                    dmg_str = f"{dmg1} {dtype}".strip() or "-"
+
+
+                    props = []
+
+
+                    for p in it.get("property", []):
+
+
+                        pk = str(p).split("|").pop(0)
+
+
+                        pname = PROP_NAMES.get(pk, pk)
+
+
+                        if pk == "V" and it.get("dmg2"):
+
+
+                            pname += f" ({it['dmg2']})"
+
+
+                        if pk in ("T", "A") and it.get("range"):
+
+
+                            pname += f" (range {it['range']})"
+
+
+                        props.append(pname)
+
+
+                    if it.get("range") and not any("range " in x for x in props):
+
+
+                        props.append(f"Range {it['range']}")
+
+
+                    mast = ", ".join(str(m).split("|").pop(0).title() for m in it.get("mastery", []))
+
+
+                    stat_lines.append(f"Category: {wc} {'Ranged' if t == 'R' else 'Melee'} Weapon | Cost: {cost_gp:g} gp | Weight: {wt_str}")
+
+
+                    stat_lines.append(f"Damage: {dmg_str}")
+
+
+                    stat_lines.append(f"Properties: {', '.join(props) if props else 'None'}")
+
+
+                    if mast:
+
+
+                        stat_lines.append(f"Weapon Mastery (2024): {mast}")
+
+
+                elif t == "A":
+
+
+                    cat, tag = "Ammunition", "[Ammo]"
+
+
+                    stat_lines.append(f"Ammunition | Cost: {cost_gp:g} gp | Weight: {wt_str}")
+
+
+                elif it.get("wondrous") or is_magic:
+
+
+                    cat, tag = "Wondrous Items", f"[{str(it.get('rarity', 'Common')).title()}]"
+
+
+                else:
+
+
+                    cat, tag = "Adventuring Gear", "[Gear]"
+
+
+                    stat_lines.append(f"Adventuring Gear | Cost: {cost_gp:g} gp | Weight: {wt_str}")
+
+
+                crow, one = self.items_cond.get(it["name"], {}), self.equip_1line.get(it["name"], {})
+
+
+                body_orig = crow.get("Original") or flatten_entries(it.get("entries", []))
+
+
+                body_cond = crow.get("Condensed") or body_orig
+
+
+                head = chr(10).join(stat_lines)
+
+
+                full_orig = f"{head}{chr(10)*2}{body_orig}".strip() if head and body_orig else (head or body_orig)
+
+
+                full_cond = f"{head}{chr(10)*2}{body_cond}".strip() if head and body_cond else (head or body_cond)
+
+
+                self.equipment_items.append({"name": it["name"], "category": cat, "tag": tag, "is_magic": is_magic, "rarity_rank": RARITY_ORDER.get(str(it.get("rarity", "none")).lower(), 1), "cost_gp": cost_gp, "attune": bool(it.get("reqAttune")), "original": full_orig, "condensed": full_cond, "one_line": one.get("Equipment_1Line", it["name"])})
+
+
+        self.equipment_lookup = {x["name"]: x for x in self.equipment_items}
+
+
+
+
+
+        self.spell_lookup = {r["Name"].strip(): r for r in self.spells if r.get("Name")}
+
+
+
+
+
+        self.spell_classes = _read_json(os.path.join(REF_DATA_DIR, "generated", "gendata-spell-source-lookup.json"))
+
+
+
+
+
+
+
+
+
+
+
+    def get_class_subchoices(self, choice_val):
+
+
+        ck = (choice_val or "").strip().lower()
+
+
+        if ck == "thaumaturge":
+
+
+            c0 = [s for s in self.get_spells_for_class("Cleric", 0) if str(self.spell_lookup.get(s, {}).get("Level", "")) == "0"]
+
+
+            return [{"key": "thaum_cantrip", "label": "Thaumaturge Bonus Cantrip:", "kind": "spell", "options": c0}]
+
+
+        if ck == "magician":
+
+
+            c0 = [s for s in self.get_spells_for_class("Druid", 0) if str(self.spell_lookup.get(s, {}).get("Level", "")) == "0"]
+
+
+            return [{"key": "mag_cantrip", "label": "Magician Bonus Cantrip:", "kind": "spell", "options": c0}]
+
+
+        if ck == "scholar":
+
+
+            return [{"key": "scholar_exp", "label": "Scholar Expertise Skill:", "kind": "expertise", "options": ["Arcana", "History", "Investigation", "Medicine", "Nature", "Religion"]}]
+
+
+        if ck == "elemental fury":
+
+
+            return [{"key": "ef_type", "label": "Elemental Fury Type:", "kind": "text", "options": ["Potent Spellcasting", "Primal Strike"]}]
+
+
+        if ck == "primal strike":
+
+
+            return [{"key": "ps_dmg", "label": "Primal Strike Element:", "kind": "text", "options": ["Cold", "Fire", "Lightning", "Thunder"]}]
+
+
+        if ck == "blessed strikes":
+
+
+            return [{"key": "bs_type", "label": "Blessed Strikes Option:", "kind": "text", "options": ["Divine Strike", "Potent Spellcasting"]}]
+
+
+        return []
+
+
+
+
+
+    def get_feat_choices(self, feat_name, current_vals=None):
+
+
+        ft = self.feat_json_by_name.get(feat_name)
+
+
+        if not ft:
+
+
+            return []
+
+
+        cur, res = current_vals or {}, []
+
+
+        for idx, ab in enumerate(ft.get("ability", [])):
+
+
+            if isinstance(ab, dict):
+
+
+                opts = [AB_SHORT_TO_FULL[k.lower()] for k in ab.get("choose", {}).get("from", []) if k.lower() in AB_SHORT_TO_FULL]
+
+
+                opts += [AB_SHORT_TO_FULL[k.lower()] for k in ab if k.lower() in AB_SHORT_TO_FULL]
+
+
+                opts = list(dict.fromkeys(opts))
+
+
+                if opts:
+
+
+                    res.append({"key": f"asi_{idx}", "label": "Ability Increase (+1):", "kind": "asi", "options": opts})
+
+
+        if "magic initiate" in feat_name.lower():
+
+
+            sl_key = "spell_list"
+
+
+            slist = cur.get(sl_key) or "Wizard"
+
+
+            res.append({"key": sl_key, "label": "Spell List:", "kind": "spell_list", "options": ["Cleric", "Druid", "Wizard"]})
+
+
+            c0 = [s for s in self.get_spells_for_class(slist, 0) if str(self.spell_lookup.get(s, {}).get("Level", "")) == "0"]
+
+
+            s1 = [s for s in self.get_spells_for_class(slist, 1) if str(self.spell_lookup.get(s, {}).get("Level", "")) == "1"]
+
+
+            res.append({"key": "mi_c1", "label": f"{slist} Cantrip #1:", "kind": "spell", "options": c0})
+
+
+            res.append({"key": "mi_c2", "label": f"{slist} Cantrip #2:", "kind": "spell", "options": c0})
+
+
+            res.append({"key": "mi_s1", "label": f"{slist} Level 1 Spell:", "kind": "spell", "options": s1})
+
+
+        elif "skilled" == feat_name.lower():
+
+
+            all_sk = sorted(k.title() for k in SKILL_NAME_TO_CB)
+
+
+            for i in range(1, 4):
+
+
+                res.append({"key": f"sk_{i}", "label": f"Skill Proficiency #{i}:", "kind": "skill", "options": all_sk})
+
+
+        elif "skill expert" == feat_name.lower():
+
+
+            all_sk = sorted(k.title() for k in SKILL_NAME_TO_CB)
+
+
+            res.append({"key": "sk_1", "label": "Skill Proficiency:", "kind": "skill", "options": all_sk})
+
+
+            res.append({"key": "exp_1", "label": "Skill Expertise:", "kind": "expertise", "options": all_sk})
+
+
+        elif "elemental adept" == feat_name.lower():
+
+
+            res.append({"key": "elem", "label": "Damage Type:", "kind": "text", "options": ["Acid", "Cold", "Fire", "Lightning", "Thunder"]})
+
+
+        elif "fey touched" == feat_name.lower():
+
+
+            res.append({"key": "fixed_sp", "label": "Granted Spell:", "kind": "spell", "options": ["Misty Step"]})
+
+
+            s1 = [s for s, r in sorted(self.spell_lookup.items()) if str(r.get("Level", "")) == "1" and any(x in str(r.get("School", "")).lower() for x in ("div", "enc"))]
+
+
+            res.append({"key": "ft_s1", "label": "Level 1 Div/Enc Spell:", "kind": "spell", "options": s1})
+
+
+        elif "shadow touched" == feat_name.lower():
+
+
+            res.append({"key": "fixed_sp", "label": "Granted Spell:", "kind": "spell", "options": ["Invisibility"]})
+
+
+            s1 = [s for s, r in sorted(self.spell_lookup.items()) if str(r.get("Level", "")) == "1" and any(x in str(r.get("School", "")).lower() for x in ("ill", "nec"))]
+
+
+            res.append({"key": "st_s1", "label": "Level 1 Ill/Nec Spell:", "kind": "spell", "options": s1})
+
+
+        elif "telekinetic" == feat_name.lower():
+
+
+            res.append({"key": "fixed_sp", "label": "Granted Cantrip:", "kind": "spell", "options": ["Mage Hand"]})
+
+
+        elif "telepathic" == feat_name.lower():
+
+
+            res.append({"key": "fixed_sp", "label": "Granted Spell:", "kind": "spell", "options": ["Detect Thoughts"]})
+
+
+        return res
+
+
+
+
+
+    def _extract_choice_nodes(self, feat_obj, lvl, results, ref_children=None):
+
+
+        fname = feat_obj.get("name", "").strip()
+
+
+        if not fname or fname.lower() in ("ability score improvement", "epic boon"):
+
+
+            return
+
+
+        def walk(entries):
+
+
+            if not isinstance(entries, list):
+
+
+                return
+
+
+            for entry in entries:
+
+
+                if not isinstance(entry, dict):
+
+
+                    continue
+
+
+                et = entry.get("type", "")
+
+
+                if et == "options":
+
+
+                    cnt, opts = int(entry.get("count", 1) or 1), []
+
+
+                    for opt in entry.get("entries", []):
+
+
+                        if isinstance(opt, dict):
+
+
+                            ref_str = opt.get("classFeature") or opt.get("subclassFeature") or opt.get("optionalfeature") or ""
+
+
+                            oname = (opt.get("name") or ref_str.split("|").pop(0)).strip()
+
+
+                            if ref_children is not None and (opt.get("classFeature") or opt.get("subclassFeature")) and oname:
+
+
+                                ref_children.add(oname.lower())
+
+
+                            if oname:
+
+
+                                opts.append(oname)
+
+
+                                if oname not in self.choice_desc_lookup:
+
+
+                                    crow = self.feat_cond_by_name.get(oname.lower())
+
+
+                                    orig = crow.get("Original") if crow and crow.get("Original") else flatten_entries(opt.get("entries", []))
+
+
+                                    if orig:
+
+
+                                        self.choice_desc_lookup[oname] = {"Name": oname, "Original": orig, "Condensed": crow.get("Condensed") if crow and crow.get("Condensed") else orig}
+
+
+                    if len(opts) >= 2:
+
+
+                        for i in range(cnt):
+
+
+                            results.append({"level": lvl, "label": f"[Lvl {lvl}] {fname}" if cnt == 1 else f"[Lvl {lvl}] {fname} (#{i+1})", "options": opts})
+
+
+                elif et == "list":
+
+
+                    bopts = [it["name"].strip().rstrip(".") for it in entry.get("items", []) if isinstance(it, dict) and it.get("name")]
+
+
+                    for it in entry.get("items", []):
+
+
+                        if isinstance(it, dict) and it.get("name") and it["name"].strip().rstrip(".") not in self.choice_desc_lookup:
+
+
+                            orig = flatten_entries(it.get("entries", it.get("entry", [])))
+
+
+                            self.choice_desc_lookup[it["name"].strip().rstrip(".")] = {"Name": it["name"].strip().rstrip("."), "Original": orig, "Condensed": orig}
+
+
+                    if len(bopts) >= 2 and any(k in fname.lower() for k in ("order", "versatility", "strike", "fury", "prey", "tactic", "scholar", "totem", "aspect", "terrain", "favored", "land", "circle")):
+
+
+                        results.append({"level": lvl, "label": f"[Lvl {lvl}] {fname}", "options": bopts})
+
+
+                if "entries" in entry:
+
+
+                    walk(entry["entries"])
+
+
+        walk(feat_obj.get("entries", []))
+
+
+
+
+
+    def get_dynamic_class_choices(self, cls_name, sub_name, level, ref_children=None):
+
+
+        if not cls_name:
+
+
+            return []
+
+
+        data, results = self.class_json_data.get(cls_name, {}), []
+
+
+        for grp, target in (("class", cls_name), ("subclass", sub_name)):
+
+
+            for obj in data.get(grp, []):
+
+
+                if obj.get("name") == target and obj.get("source") in ALLOWED_SOURCES:
+
+
+                    for prog in obj.get("optionalfeatureProgression", []):
+
+
+                        pool = sorted({r["Name"] for ft in prog.get("featureType", []) for r in self.opt_by_type.get(ft, [])})
+
+
+                        arr = prog.get("progression", [])
+
+
+                        if len(pool) >= 2 and isinstance(arr, list):
+
+
+                            prev = 0
+
+
+                            for ilvl in range(1, min(level, len(arr)) + 1):
+
+
+                                cnt = int(arr[ilvl - 1] or 0)
+
+
+                                for s in range(prev + 1, cnt + 1):
+
+
+                                    results.append({"level": ilvl, "label": f"[Lvl {ilvl}] {prog.get('name', 'Option')} (#{s})", "options": pool})
+
+
+                                prev = max(prev, cnt)
+
+
+        for cf in data.get("classFeature", []):
+
+
+            if cf.get("source") in ALLOWED_SOURCES and int(cf.get("level", 99)) <= level:
+
+
+                self._extract_choice_nodes(cf, int(cf.get("level", 1)), results, ref_children)
+
+
+        if sub_name:
+
+
+            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in ALLOWED_SOURCES), sub_name)
+
+
+            for scf in data.get("subclassFeature", []):
+
+
+                if scf.get("source") in ALLOWED_SOURCES and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
+
+
+                    self._extract_choice_nodes(scf, int(scf.get("level", 3)), results, ref_children)
+
+
+        seen, ordered = set(), []
+
+
+        for item in sorted(results, key=lambda x: (x["level"], x["label"])):
+
+
+            if item["label"] not in seen:
+
+
+                seen.add(item["label"])
+
+
+                ordered.append(item)
+
+
+        return ordered
+
+
+
+
+
+    def get_choice_row(self, name):
+
+
+        return (
+
+
+            self.choice_desc_lookup.get(name)
+
+
+            or self.feat_lookup.get(name)
+
+
+            or self.feat_cond_by_name.get(name.lower())
+
+
+            or next((r for r in self.class_features if r.get("Name", "").strip().lower() == name.lower()), None)
+
+
+        )
+
+
+
+
+
+    def get_auto_class_spells(self, cls_name, sub_name, level):
+
+
+        if not cls_name:
+
+
+            return []
+
+
+        data = self.class_json_data.get(cls_name, {})
+
+
+        found = []
+
+
+        def parse_add_spells(add_list):
+
+
+            for blk in (add_list or []):
+
+
+                if not isinstance(blk, dict):
+
+
+                    continue
+
+
+                for key in ("prepared", "known", "innate"):
+
+
+                    lvl_map = blk.get(key)
+
+
+                    if not isinstance(lvl_map, dict):
+
+
+                        continue
+
+
+                    for req_k, entries in lvl_map.items():
+
+
+                        req_lvl = int(req_k) if str(req_k).isdigit() else 1
+
+
+                        if level < req_lvl:
+
+
+                            continue
+
+
+                        items = entries if isinstance(entries, list) else (entries.get("_", []) if isinstance(entries, dict) else [])
+
+
+                        for item in items:
+
+
+                            if isinstance(item, str):
+
+
+                                sname = item.split("|").pop(0).split("#").pop(0).strip().title()
+
+
+                                for real in self.spell_lookup:
+
+
+                                    if real.lower() == sname.lower() and real not in found:
+
+
+                                        found.append(real)
+
+
+        for c in data.get("class", []):
+
+
+            if c.get("name") == cls_name and c.get("source") in ALLOWED_SOURCES:
+
+
+                parse_add_spells(c.get("additionalSpells"))
+
+
+        for cf in data.get("classFeature", []):
+
+
+            if cf.get("source") in ALLOWED_SOURCES and int(cf.get("level", 99)) <= level:
+
+
+                parse_add_spells(cf.get("additionalSpells"))
+
+
+        if sub_name:
+
+
+            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in ALLOWED_SOURCES), sub_name)
+
+
+            for sc in data.get("subclass", []):
+
+
+                if sc.get("name") == sub_name and sc.get("source") in ALLOWED_SOURCES:
+
+
+                    parse_add_spells(sc.get("additionalSpells"))
+
+
+            for scf in data.get("subclassFeature", []):
+
+
+                if scf.get("source") in ALLOWED_SOURCES and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
+
+
+                    parse_add_spells(scf.get("additionalSpells"))
+
+
+        return found
+
+
+
+
+
+    def get_spells_for_class(self, cls_name, max_spell_lvl=9):
+
+
+        if not cls_name:
+
+
+            return sorted(self.spell_lookup.keys())
+
+
+        out = []
+
+
+        for sp_name, row in self.spell_lookup.items():
+
+
+            slvl = int(row.get("Level", "0")) if str(row.get("Level", "0")).isdigit() else 0
+
+
+            if slvl <= max_spell_lvl:
+
+
+                cls_map = self.spell_classes.get(row.get("Source", "XPHB").lower(), {}).get(sp_name.lower(), {}).get("class", {}).get("XPHB", {})
+
+
+                if not cls_map or cls_name in cls_map:
+
+
+                    out.append(sp_name)
+
+
+        return sorted(out)
+
+
+
+
+
+    def get_auto_class_features(self, cls_name, sub_name, level):
+
+
+        excluded = set()
+
+
+        self.get_dynamic_class_choices(cls_name, sub_name, 20, ref_children=excluded)
+
+
+        return [
+
+
+            r for r in self.class_features
+
+
+            if r.get("Class", "").strip().lower() == cls_name.lower()
+
+
+            and int(float(r.get("Level", "99") or 99)) <= level
+
+
+            and r.get("Name", "").strip().lower() not in excluded
+
+
+            and (r.get("Type") == "classFeature" or (sub_name and sub_name.lower() in r.get("Name", "").lower()))
+
+
+        ]
+
+
+
+
+
+
+
+
+def compute_sheet_fields(state, db: PersonaDatabase):
+
+
+
+
+
+    lvl = max(1, min(20, int(state.get("level", 1))))
+
+
+
+
+
+    pb, cmode = (lvl - 1) // 4 + 2, state.get("condense_mode", "Condensed")
+
+
+
+
+
+    scores = state.get("scores", {k: 10 for k in ABILITY_INDEX})
+
+
+
+
+
+    mods = {k: (int(scores.get(k, 10)) - 10) // 2 for k in ABILITY_INDEX}
+
+
+
+
+
+    fields = {
+
+
+
+
+
+        "LvL": str(lvl), "Demographics 1": state.get("name", ""),
+
+
+
+
+
+        "Demographics 2": state.get("background", ""), "Demographics 3": state.get("class", ""),
+
+
+
+
+
+        "Demographics 4": state.get("species", ""), "Demographics 5": state.get("subclass", ""),
+
+
+
+
+
+        "Proficiency Bonus": f"+{pb}",
+
+
+
+
+
+        "Initiative": f"{'+' if mods['Dexterity'] >= 0 else ''}{mods['Dexterity']}",
+
+
+
+
+
+        "HP": str(state.get("max_hp", 10)),
+
+
+
+
+
+        "Appearance": state.get("appearance", ""), "Backstory": state.get("backstory", ""),
+
+
+
+
+
+        "Alignment": state.get("alignment", ""), "Languages": state.get("languages", ""),
+
+
+
+
+
+    }
+
+
+
+
+
+    for ab, idx in ABILITY_INDEX.items():
+
+
+
+
+
+        fields[f"Ability{idx}"] = str(scores.get(ab, 10))
+
+
+
+
+
+        fields[f"Modifier{idx}"] = f"{'+' if mods[ab] >= 0 else ''}{mods[ab]}"
+
+
+
+
+
+    profs = set(state.get("proficiencies", []))
+
+
+
+
+
+    ch_low = {c.lower() for c in state.get("class_choices", [])}
+
+
+    exp_cbs = set(state.get("expertise", []))
+
+
+    for sk_key, (ab_name, cb_name) in SKILL_DEFS.items():
+
+
+        tot = mods[ab_name] + (pb if cb_name in profs else 0) + (pb if cb_name in exp_cbs else 0)
+
+
+        if "thaumaturge" in ch_low and sk_key in ("Skill9", "Skill13"):
+
+
+            tot += max(1, mods["Wisdom"])
+
+
+        if "magician" in ch_low and sk_key in ("Skill9", "Skill12"):
+
+
+            tot += max(1, mods["Wisdom"])
+
+
+        fields[sk_key] = f"{'+' if tot >= 0 else ''}{tot}"
+
+
+
+
+
+    fields["Passive Perception"] = str(10 + int(fields["Skill18"]))
+
+
+
+
+
+    cls_blob = f"{state.get('class', '')} {state.get('subclass', '')}".lower()
+
+
+
+
+
+    sc_ab = "Intelligence" if any(k in cls_blob for k in ("artificer", "wizard", "eldritch knight", "arcane trickster")) else ("Wisdom" if any(k in cls_blob for k in ("cleric", "druid", "ranger")) else ("Charisma" if any(k in cls_blob for k in ("bard", "paladin", "sorcerer", "warlock")) else ""))
+
+
+
+
+
+    slot_vals = ["0"] * 9
+
+
+
+
+
+    if sc_ab:
+
+
+
+
+
+        sm = mods[sc_ab]
+
+
+
+
+
+        fields["Spellcasting Ability"] = sc_ab
+
+
+
+
+
+        fields["Spellcasting Modifier"] = f"{'+' if sm >= 0 else ''}{sm}"
+
+
+
+
+
+        fields["Spell Save DC"] = str(8 + pb + sm)
+
+
+
+
+
+        fields["Spell Attack Bonus"] = f"{'+' if (pb + sm) >= 0 else ''}{pb + sm}"
+
+
+
+
+
+        if "warlock" in cls_blob:
+
+
+
+
+
+            slot_vals[min(5, (lvl + 1) // 2) - 1] = str(1 if lvl == 1 else (2 if lvl <= 10 else (3 if lvl <= 16 else 4)))
+
+
+
+
+
+        else:
+
+
+
+
+
+            slot_vals = (HALF_SLOTS if any(k in cls_blob for k in ("artificer", "paladin", "ranger")) else (THIRD_SLOTS if any(k in cls_blob for k in ("eldritch knight", "arcane trickster")) else FULL_SLOTS))[lvl].split(",")
+
+
+
+
+
+    auto_feats = db.get_auto_class_features(state.get("class", ""), state.get("subclass", ""), lvl)
+
+
+
+
+
+    choice_lines = [f"{ch}: {pick_condensed_text(db.get_choice_row(ch), cmode)}" if db.get_choice_row(ch) else ch for ch in state.get("class_choices", [])]
+
+
+
+
+
+    lines = "\n".join([f"{r['Name']}: {pick_condensed_text(r, cmode)}" for r in auto_feats] + choice_lines).splitlines()
+
+
+
+
+
+    fields["Class1"], fields["Class2"], fields["Equipment"] = "\n".join(lines[:36]), "\n".join(lines[36:72]), "\n".join(state.get("equipment", []))
+
+
+
+
+
+    for i in range(3):
+
+
+
+
+
+        fields[f"Magic Item Attunement {i+1}"] = state.get("attunement", ["", "", ""])[i]
+
+
+
+
+
+    if "soulknife" in cls_blob and lvl >= 3:
+
+
+        atk_mod = max(mods["Strength"], mods["Dexterity"])
+
+
+        atk_tot = pb + atk_mod
+
+
+        dmg_mod = f"+{atk_mod}" if atk_mod >= 0 else str(atk_mod)
+
+
+        fields["Attacks 1"] = "Psychic Blade"
+
+
+        fields["Attack Bonus 1"] = f"{'+' if atk_tot >= 0 else ''}{atk_tot}"
+
+
+        fields["Damage/Type 1"] = f"1d6{dmg_mod} Psychic (Vex)"
+
+
+
+
+
+    for row_idx, sp_name in enumerate(state.get("spells", [])[:30]):
+
+
+
+
+
+        sp, b = db.spell_lookup.get(sp_name, {}), row_idx * 5
+
+
+
+
+
+        fields[f"Spell Table {b+1}"], fields[f"Spell Table {b+2}"], fields[f"Spell Table {b+3}"], fields[f"Spell Table {b+4}"], fields[f"Spell Table {b+5}"] = sp.get("Level", ""), sp_name, sp.get("Cast_Time", ""), sp.get("Range", ""), sp.get("Spell_Notes_2Line", "")
+
+
+
+
+
+    return fields, profs, slot_vals
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def apply_snap_to_doc(doc):
+
+
+    try:
+
+
+        import snap_to_line as stl
+
+
+    except Exception:
+
+
+        return
+
+
+    scale = 4.0
+
+
+    for page in doc:
+
+
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), colorspace=pymupdf.csGRAY, annots=False)
+
+
+        class_widgets = {}
+
+
+        for widget in page.widgets():
+
+
+            if widget.field_type != pymupdf.PDF_WIDGET_TYPE_TEXT:
+
+
+                continue
+
+
+            fname = (widget.field_name or "").split(".", 1)[-1].strip()
+
+
+            if fname in ("Class1", "Class2"):
+
+
+                class_widgets[fname] = widget
+
+
+                continue
+
+
+            val = (widget.field_value or "").strip()
+
+
+            rect = pymupdf.Rect(widget.rect)
+
+
+            avail_w = rect.width - 4.0
+
+
+            is_multiline = bool(widget.field_flags & pymupdf.PDF_TX_FIELD_IS_MULTILINE)
+
+
+            f_off, f_size = stl.get_formula_offset(fname), stl.get_formula_size(fname)
+
+
+            if f_off is not None or f_size is not None:
+
+
+                dx, dy = f_off if f_off is not None else (0.0, 0.0)
+
+
+                if dx != 0.0 or dy != 0.0:
+
+
+                    widget.rect = pymupdf.Rect(rect.x0 + dx, rect.y0 + dy, rect.x1 + dx, rect.y1 + dy)
+
+
+                if f_size is not None:
+
+
+                    widget.text_fontsize = float(f_size)
+
+
+                stl.update_widget_preserve_q(doc, widget)
+
+
+                continue
+
+
+            if fname in stl.MULTILINE_FIELD_MAP:
+
+
+                ml_min, ml_max = stl.MULTILINE_SIZE_RULES[stl.MULTILINE_FIELD_MAP[fname]]
+
+
+                widget.text_fontsize = stl.fit_multiline_font(val, rect.width, rect.height, min_pt=ml_min, max_pt=ml_max)
+
+
+                stl.update_widget_preserve_q(doc, widget)
+
+
+                continue
+
+
+            size_key = offset_key = None
+
+
+            is_notes_col = False
+
+
+            if fname == "Demographics 1":
+
+
+                size_key = offset_key = "Demographics 1"
+
+
+            elif fname in ("Demographics 2", "Demographics 3", "Demographics 4", "Demographics 5"):
+
+
+                size_key = offset_key = "Demographics 2-5"
+
+
+            elif fname in ("HP1", "HP2", "HP"):
+
+
+                size_key = offset_key = "HP"
+
+
+            elif fname == "Alignment":
+
+
+                size_key = offset_key = "Alignment"
+
+
+            elif fname.startswith("Magic Item Attunement "):
+
+
+                size_key = offset_key = "Magic Item Attunement"
+
+
+            elif fname.startswith("Attack"):
+
+
+                num = int("".join(c for c in fname if c.isdigit()) or 0)
+
+
+                if num % 4 in (1, 2, 3):
+
+
+                    size_key = offset_key = "Attack"
+
+
+                elif num % 4 == 0:
+
+
+                    is_notes_col, size_key, offset_key = True, "Attack Notes", "Attack Notes 1Line"
+
+
+            elif fname.startswith("Spell Table "):
+
+
+                num = int("".join(c for c in fname if c.isdigit()) or 0)
+
+
+                if 1 <= num <= 150:
+
+
+                    if num % 5 in (1, 2, 3, 4):
+
+
+                        widget.field_flags &= ~pymupdf.PDF_TX_FIELD_IS_MULTILINE
+
+
+                        is_multiline = False
+
+
+                        size_key = offset_key = "Spell Table"
+
+
+                    elif num % 5 == 0:
+
+
+                        is_notes_col, size_key, offset_key = True, "Spell Table Notes", "Spell Table Notes 1Line"
+
+
+            if size_key is None:
+
+
+                continue
+
+
+            min_pt, max_pt = stl.FIELD_SIZE_RULES[size_key]
+
+
+            if is_notes_col:
+
+
+                fits_one_line = ("\n" not in val) and ("\r" not in val) and (pymupdf.get_text_length(val, fontname="helv", fontsize=min_pt) <= avail_w)
+
+
+                if fits_one_line:
+
+
+                    widget.field_flags &= ~pymupdf.PDF_TX_FIELD_IS_MULTILINE
+
+
+                    size = stl.fit_single_line_font(val, avail_w, min_pt, max_pt)
+
+
+                    line_y = stl.find_printed_line_y(pix, scale, rect)
+
+
+                    offset, height_pad = stl.FIELD_OFFSETS[offset_key]
+
+
+                    new_y1 = line_y + offset
+
+
+                    widget.rect = pymupdf.Rect(rect.x0, new_y1 - (size + height_pad), rect.x1, new_y1)
+
+
+                    widget.text_fontsize = size
+
+
+                else:
+
+
+                    widget.field_flags |= pymupdf.PDF_TX_FIELD_IS_MULTILINE
+
+
+                    ml_min, ml_max = stl.FIELD_SIZE_RULES["Notes 2Line"]
+
+
+                    ml_offset, ml_pad = stl.FIELD_OFFSETS["Notes 2Line"]
+
+
+                    new_rect = pymupdf.Rect(rect.x0, rect.y0 + ml_offset, rect.x1, rect.y0 + ml_offset + rect.height + ml_pad)
+
+
+                    widget.rect = new_rect
+
+
+                    widget.text_fontsize = stl.fit_multiline_font(val, new_rect.width, new_rect.height, min_pt=ml_min, max_pt=ml_max)
+
+
+                stl.update_widget_preserve_q(doc, widget)
+
+
+            elif not is_multiline:
+
+
+                size = stl.fit_single_line_font(val, avail_w, min_pt, max_pt)
+
+
+                line_y = stl.find_printed_line_y(pix, scale, rect)
+
+
+                offset, height_pad = stl.FIELD_OFFSETS[offset_key]
+
+
+                new_y1 = line_y + offset
+
+
+                widget.rect = pymupdf.Rect(rect.x0, new_y1 - (size + height_pad), rect.x1, new_y1)
+
+
+                widget.text_fontsize = size
+
+
+                stl.update_widget_preserve_q(doc, widget)
+
+
+        if "Class1" in class_widgets and "Class2" in class_widgets:
+
+
+            cf_min, cf_max = stl.MULTILINE_SIZE_RULES["Class Features"]
+
+
+            stl.flow_class_columns(doc, class_widgets["Class1"], class_widgets["Class2"], cf_min, cf_max)
+
+
+
+
+
+def render_persona_pdf(state, db: PersonaDatabase, output_path: str):
+
+
+
+
+
+    doc = pymupdf.open(find_latest_template("2024_Template_v"))
+
+
+
+
+
+    fields, profs, slot_vals = compute_sheet_fields(state, db)
+
+
+
+
+
+    slot_widgets = []
+
+
+
+
+
+    for page in doc:
+
+
+
+
+
+        for w in page.widgets():
+
+
+
+
+
+            fname = (w.field_name or "").strip()
+
+
+
+
+
+            if not fname:
+
+
+
+
+
+                continue
+
+
+
+
+
+            if "Spell Slots" in fname:
+
+
+
+
+
+                slot_widgets.append(w)
+
+
+
+
+
+            elif w.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX and fname in profs:
+
+
+
+
+
+                w.field_value = w.on_state()
+
+
+
+
+
+                w.update()
+
+
+
+
+
+            elif fname in fields:
+
+
+
+
+
+                q_type, q_val = doc.xref_get_key(w.xref, "Q")
+
+
+
+
+
+                w.text_font, w.field_value = "Helv", str(fields[fname])
+
+
+
+
+
+                if q_type == "int":
+
+
+
+
+
+                    w.align = int(q_val)
+
+
+
+
+
+                w.update()
+
+
+
+
+
+                if q_type == "int":
+
+
+
+
+
+                    doc.xref_set_key(w.xref, "Q", q_val)
+
+
+
+
+
+    slot_widgets.sort(key=lambda w: (round(w.rect.x0 / 40), round(w.rect.y0, 1)))
+
+
+
+
+
+    for idx, w in enumerate(slot_widgets[:9]):
+
+
+
+
+
+        if int(slot_vals[idx]) > 0:
+
+
+
+
+
+            w.text_font, w.field_value = "Helv", slot_vals[idx]
+
+
+
+
+
+            w.update()
+
+
+
+
+
+    apply_snap_to_doc(doc)
+
+
+    doc.save(output_path)
+
+
+
+
+
+    doc.close()
+
+
+
+
+
+    return output_path
+
+
+
+
+
+import os
+
+
+
+
+
+import random
+
+
+
+
+
+import tempfile
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
