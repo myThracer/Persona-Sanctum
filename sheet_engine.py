@@ -870,6 +870,20 @@ def format_reference_text(row, mode="Condensed"):
 
 
 
+def _engine_path(*rel_parts):
+    user_p = os.path.join(USER_ENGINE_DIR, *rel_parts)
+    if os.path.isfile(user_p) and os.path.getsize(user_p) > 0:
+        return user_p
+    return os.path.join(SCRIPT_DIR, "shorthand_engine", *rel_parts)
+
+
+def _engine_dir(*rel_parts):
+    user_d = os.path.join(USER_ENGINE_DIR, *rel_parts)
+    if os.path.isdir(user_d) and os.listdir(user_d):
+        return user_d
+    return os.path.join(SCRIPT_DIR, "shorthand_engine", *rel_parts)
+
+
 class PersonaDatabase:
 
 
@@ -877,58 +891,13 @@ class PersonaDatabase:
 
 
     def __init__(self):
-
-
-
-
-
-        global _ACTIVE_ENGINE, SHORTHAND_OUT, CONDENSED_DIR, REF_DATA_DIR
-        _ACTIVE_ENGINE = USER_ENGINE_DIR if os.path.isdir(os.path.join(USER_ENGINE_DIR, "output")) else os.path.join(SCRIPT_DIR, "shorthand_engine")
-        SHORTHAND_OUT = os.path.join(_ACTIVE_ENGINE, "output")
-        CONDENSED_DIR = os.path.join(SHORTHAND_OUT, "Condensed")
-        REF_DATA_DIR = os.path.join(_ACTIVE_ENGINE, "reference_data", "data")
-        self.class_features = _read_csv(os.path.join(SHORTHAND_OUT, "2024_class_features.csv"))
-
-
-
-
-
-        self.spells = _read_csv(os.path.join(SHORTHAND_OUT, "2024_spells.csv"))
-
-
-
-
-
-        self.equip_1line = {r["Name"].strip(): r for r in _read_csv(os.path.join(SHORTHAND_OUT, "2024_equipment_1line.csv")) if r.get("Name")}
-
-
-
-
-
-        self.feats_cond = {r["Name"].strip(): r for r in _read_csv(os.path.join(CONDENSED_DIR, "2024_feats_condensed.csv")) if r.get("Name")}
-
-
-
-
-
-        self.items_cond = {r["Name"].strip(): r for r in _read_csv(os.path.join(CONDENSED_DIR, "2024_items_condensed.csv")) if r.get("Name")}
-
-
-
-
-
-        self.sb_cond = _read_csv(os.path.join(CONDENSED_DIR, "2024_species_and_backgrounds_condensed.csv"))
-
-
-
-
-
-        self.feat_cond_by_name = {r["Name"].strip().lower(): r for r in _read_csv(os.path.join(CONDENSED_DIR, "2024_features_condensed.csv")) if r.get("Name")}
-
-
-
-
-
+        self.class_features = _read_csv(_engine_path("output", "2024_class_features.csv"))
+        self.spells = _read_csv(_engine_path("output", "2024_spells.csv"))
+        self.equip_1line = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "2024_equipment_1line.csv")) if r.get("Name")}
+        self.feats_cond = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_feats_condensed.csv")) if r.get("Name")}
+        self.items_cond = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_items_condensed.csv")) if r.get("Name")}
+        self.sb_cond = _read_csv(_engine_path("output", "Condensed", "2024_species_and_backgrounds_condensed.csv"))
+        self.feat_cond_by_name = {r["Name"].strip().lower(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_features_condensed.csv")) if r.get("Name")}
         self.class_meta, self.subclasses_by_class, self.class_json_data = {}, {}, {}
 
 
@@ -941,7 +910,7 @@ class PersonaDatabase:
 
 
 
-        class_dir = os.path.join(REF_DATA_DIR, "class")
+        class_dir = _engine_dir("reference_data", "data", "class")
 
 
 
@@ -1121,7 +1090,7 @@ class PersonaDatabase:
 
 
 
-        for b in _read_json(os.path.join(REF_DATA_DIR, "backgrounds.json")).get("background", []):
+        for b in _read_json(_engine_path("reference_data", "data", "backgrounds.json")).get("background", []):
 
 
 
@@ -1181,7 +1150,7 @@ class PersonaDatabase:
 
 
 
-        for ft in _read_json(os.path.join(REF_DATA_DIR, "feats.json")).get("feat", []):
+        for ft in _read_json(_engine_path("reference_data", "data", "feats.json")).get("feat", []):
 
 
 
@@ -1232,7 +1201,7 @@ class PersonaDatabase:
 
 
 
-        for o in _read_json(os.path.join(REF_DATA_DIR, "optionalfeatures.json")).get("optionalfeature", []):
+        for o in _read_json(_engine_path("reference_data", "data", "optionalfeatures.json")).get("optionalfeature", []):
 
 
 
@@ -1304,7 +1273,7 @@ class PersonaDatabase:
         for fn in ("items-base.json", "items.json"):
 
 
-            for it in _read_json(os.path.join(REF_DATA_DIR, fn)).get("baseitem" if "base" in fn else "item", []):
+            for it in _read_json(_engine_path("reference_data", "data", fn)).get("baseitem" if "base" in fn else "item", []):
 
 
                 if it.get("source") not in ALLOWED_SOURCES or it.get("name", "").strip().lower() == "psychic blade":
@@ -1505,7 +1474,7 @@ class PersonaDatabase:
 
 
 
-        self.spell_classes = _read_json(os.path.join(REF_DATA_DIR, "generated", "gendata-spell-source-lookup.json"))
+        self.spell_classes = _read_json(_engine_path("reference_data", "data", "generated", "gendata-spell-source-lookup.json"))
 
 
 
