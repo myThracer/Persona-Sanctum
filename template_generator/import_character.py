@@ -178,6 +178,8 @@ def scan_flattened_page(src_page, tmpl_page, dst_doc, dst_page, calc_fields):
                     dark += 1
         return dark / max(1, total)
 
+    src_words = src_page.get_text('words')
+    tmpl_words = tmpl_page.get_text('words')
     results = {}
     for dw in dst_page.widgets():
         fname = (dw.field_name or "").split(".", 1)[-1].strip()
@@ -188,13 +190,27 @@ def scan_flattened_page(src_page, tmpl_page, dst_doc, dst_page, calc_fields):
             if (_dark_ratio(src_pix, dw.rect) - _dark_ratio(tmpl_pix, dw.rect)) > 0.14:
                 results[(True, fname)] = {"is_cb": True, "val": True, "name": fname, "used": False}
         else:
-            clip = pymupdf.Rect(dw.rect) + (-1.0, -1.5, 1.0, 1.5)
-            raw_txt = (src_page.get_textbox(clip) or "").strip()
-            tmpl_txt = (tmpl_page.get_textbox(clip) or "").strip()
-            if tmpl_txt and raw_txt.startswith(tmpl_txt):
-                raw_txt = raw_txt[len(tmpl_txt):].strip()
-            if raw_txt and raw_txt != tmpl_txt:
-                results[(False, fname)] = {"is_cb": False, "val": raw_txt, "name": fname, "used": False}
+            box = pymupdf.Rect(dw.rect.x0 - 2.0, dw.rect.y0 - 3.5, dw.rect.x1 + 2.0, dw.rect.y1 + 2.5)
+            words = [w for w in src_words if box.contains(pymupdf.Point((w[0] + w[2]) / 2.0, (w[1] + w[3]) / 2.0))]
+            tmpl_w = {w[4] for w in tmpl_words if box.contains(pymupdf.Point((w[0] + w[2]) / 2.0, (w[1] + w[3]) / 2.0))}
+            words = [w for w in words if w[4] not in tmpl_w]
+            if words:
+                words.sort(key=lambda w: (round(w[1] / 5.0), w[0]))
+                lines, cur_y, cur_line = [], None, []
+                for w in words:
+                    if cur_y is None or abs(w[1] - cur_y) <= 5.0:
+                        cur_line.append(w[4])
+                        if cur_y is None:
+                            cur_y = w[1]
+                    else:
+                        lines.append(" ".join(cur_line))
+                        cur_line, cur_y = [w[4]], w[1]
+                if cur_line:
+                    lines.append(" ".join(cur_line))
+                raw_txt = "\n".join(lines).strip()
+                if raw_txt:
+                    results[(False, fname)] = {"is_cb": False, "val": raw_txt, "name": fname, "used": False}
+    print(f"  -> Detected {len(results)} fields from flattened page")
     return results
 
 src = pymupdf.open(FILLED_PDF)
