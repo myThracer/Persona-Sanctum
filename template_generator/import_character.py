@@ -284,7 +284,7 @@ for page_num in range(min(len(src), len(dst_pages))):
                 adj_y = cy + (2.0 if cx > 280 else 0.0)
                 first_y = 178.0 if (src_page.first_widget and any((w.field_name or "").endswith("Spell Table 1") and w.rect.y0 < 178 for w in src_page.widgets())) else 190.5
                 src_row = max(0, min(29, round((adj_y - first_y) / 19.73)))
-                src_by_name[("spell_cell", src_row, sc_key)] = item
+                src_by_name[("spell_cell", src_row, sc_key[2])] = item
             elif clean_name:
                 src_by_name[(is_cb, clean_name)] = item
 
