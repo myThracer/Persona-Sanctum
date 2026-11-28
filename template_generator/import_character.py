@@ -164,7 +164,7 @@ def scan_flattened_page(src_page, tmpl_page, dst_doc, dst_page, calc_fields):
     tmpl_pix = tmpl_page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), colorspace=pymupdf.csGRAY, annots=False)
 
     def _dark_ratio(pix, rect):
-        r = pymupdf.Rect(rect).inflated(-1.0)
+        r = pymupdf.Rect(rect.x0 + 1.0, rect.y0 + 1.0, rect.x1 - 1.0, rect.y1 - 1.0)
         x0, x1 = max(0, int(r.x0 * scale)), min(pix.width - 1, int(r.x1 * scale))
         y0, y1 = max(0, int(r.y0 * scale)), min(pix.height - 1, int(r.y1 * scale))
         if x1 <= x0 or y1 <= y0:
