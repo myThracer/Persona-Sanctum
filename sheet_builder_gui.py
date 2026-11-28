@@ -646,6 +646,7 @@ class PersonaSanctumApp(tk.Tk):
         self._enable_searchable_comboboxes()
         self._enable_clipboard_menus()
         self.after(600, self._start_auto_update_check)
+        self.after(1200, self._start_app_update_check)
 
 
 
@@ -1222,21 +1223,77 @@ class PersonaSanctumApp(tk.Tk):
 
 
             ttk.Radiobutton(bar, text=mode, variable=self.var_condense, value=mode, command=self.on_core_change).pack(side="left", padx=4)
-        ttk.Button(bar, text="Update Reference Data", command=self.update_reference_data).pack(side="left", padx=(18, 4))
-        self.lbl_data_sync = ttk.Label(bar, text="", font=("Segoe UI", 8, "italic"), foreground="#555555")
-        self.lbl_data_sync.pack(side="left", padx=(4, 4))
-
-
-
-
-
         ttk.Button(bar, text="Export Persona PDF", command=self.export_pdf).pack(side="right", padx=4)
-
-
-
-
-
         ttk.Button(bar, text="Refresh Preview", command=self.refresh_preview).pack(side="right", padx=4)
+        sync_bar = ttk.Frame(self)
+        sync_bar.pack(fill="x", padx=10, pady=(0, 4))
+        ttk.Button(sync_bar, text="Update Reference Data", command=self.update_reference_data).pack(side="left", padx=(0, 6))
+        self.lbl_data_sync = ttk.Label(sync_bar, text="", font=("Segoe UI", 8, "italic"), foreground="#555555")
+        self.lbl_data_sync.pack(side="left", padx=(0, 20))
+        ttk.Button(sync_bar, text="Update App", command=self.update_app).pack(side="left", padx=(0, 6))
+        self.lbl_app_sync = ttk.Label(sync_bar, text="", font=("Segoe UI", 8, "italic"), foreground="#555555")
+        self.lbl_app_sync.pack(side="left")
+
+    def _start_app_update_check(self):
+        import json, threading, app_updater
+        from sheet_engine import PARENT_DIR
+        cfg_file = os.path.join(PARENT_DIR, "data_source.json")
+        cfg = json.load(open(cfg_file, "r", encoding="utf-8")) if os.path.isfile(cfg_file) else {}
+        if cfg.get("auto_update_app") is False: return
+        last_sha = cfg.get("app_sha", "")
+        self.lbl_app_sync.configure(text="Checking app...")
+        def _chk():
+            try:
+                sha = app_updater.get_remote_sha()
+                if not last_sha and sha:
+                    cfg["app_sha"] = sha
+                    json.dump(cfg, open(cfg_file, "w", encoding="utf-8"), indent=2)
+                msg = "App: Up to date" if (not sha or sha == cfg.get("app_sha")) else "App Update Available!"
+                fg = "#0b57d0" if "Available" in msg else "#555555"
+                self.after(0, lambda: self.lbl_app_sync.configure(text=msg, foreground=fg))
+            except Exception:
+                self.after(0, lambda: self.lbl_app_sync.configure(text=""))
+        threading.Thread(target=_chk, daemon=True).start()
+
+    def update_app(self):
+        import shutil, subprocess, sys, app_updater
+        from sheet_engine import PARENT_DIR
+        if not messagebox.askyesno("Update Persona Sanctum", "Download and install the latest Persona Sanctum from GitHub?\n\nYour Personas, characters, and user_data will be preserved.", parent=self):
+            return
+        prog = tk.Toplevel(self); prog.title("Updating Persona Sanctum..."); prog.geometry("380x90"); prog.transient(self); prog.grab_set()
+        ttk.Label(prog, text="Downloading latest Persona Sanctum...").pack(expand=True, pady=10)
+        pb = ttk.Progressbar(prog, mode="indeterminate", length=320); pb.pack(pady=(0, 10)); pb.start(12)
+        def _done(is_frozen, src_root, tmp_dir):
+            def _ui():
+                if prog.winfo_exists(): prog.destroy()
+                if is_frozen:
+                    copy_src = os.path.join(src_root, "App") if os.path.isdir(os.path.join(src_root, "App")) else src_root
+                    bat = os.path.join(tempfile.gettempdir(), "ps_apply_update.bat")
+                    with open(bat, "w", encoding="ascii") as bf:
+                        bf.write(f'@echo off\r\ntimeout /t 2 /nobreak >nul\r\nrobocopy "{copy_src}" "{PARENT_DIR}" /E /XD user_data Personas characters /XF data_source.json >nul\r\nstart "" "{sys.executable}"\r\nrmdir /s /q "{tmp_dir}" >nul 2>&1\r\ndel "%~f0"')
+                    messagebox.showinfo("Restarting", "Update ready! Restarting Persona Sanctum...", parent=self)
+                    subprocess.Popen(["cmd.exe", "/c", bat], creationflags=0x08000000); self.destroy()
+                else:
+                    for r, dirs, files in os.walk(src_root):
+                        dirs[:] = [d for d in dirs if d not in {"user_data", "Personas", "characters", "dist", "build", "__pycache__", ".git"}]
+                        dst = PARENT_DIR if os.path.relpath(r, src_root) == "." else os.path.join(PARENT_DIR, os.path.relpath(r, src_root))
+                        os.makedirs(dst, exist_ok=True)
+                        for fn in files:
+                            if fn != "data_source.json": shutil.copy2(os.path.join(r, fn), os.path.join(dst, fn))
+                    shutil.rmtree(tmp_dir, ignore_errors=True)
+                    self.lbl_app_sync.configure(text="App: Up to date", foreground="#555555")
+                    if messagebox.askyesno("App Updated", "Updated! Restart now?", parent=self):
+                        subprocess.Popen([sys.executable, os.path.abspath(__file__)], cwd=PARENT_DIR); self.destroy()
+            self.after(0, _ui)
+        def _err(ex):
+            self.after(0, lambda: (prog.destroy() if prog.winfo_exists() else None, messagebox.showerror("Update Failed", str(ex), parent=self)))
+        app_updater.download_and_stage(PARENT_DIR, _done, _err)
+
+
+
+
+
+
 
 
 
@@ -4837,25 +4894,3 @@ if __name__ == "__main__":
 
 
     app.mainloop()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
