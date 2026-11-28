@@ -158,6 +158,26 @@ def apply_custom_checkbox_appearance(doc, widget):
             yes_xref = int(m.group(1))
             doc.update_stream(yes_xref, stream)
 
+def _spell_cell_key(page_num, is_cb, fname, rect):
+    if page_num == 1 and not is_cb and fname.startswith("Spell Table"):
+        cy = (rect.y0 + rect.y1) / 2.0
+        cx = (rect.x0 + rect.x1) / 2.0
+        # Row 0..29 (row pitch ~19.73pt; Notes box sits ~4pt higher than Level/Name/Time/Range)
+        adj_y = cy + (2.0 if cx > 280 else 0.0)
+        row = max(0, min(29, round((adj_y - 184.5) / 19.73)))
+        if cx < 35:
+            col = "lvl"
+        elif cx < 140:
+            col = "name"
+        elif cx < 185:
+            col = "time"
+        elif cx < 245:
+            col = "range"
+        else:
+            col = "notes"
+        return ("spell_cell", row, col)
+    return None
+
 def scan_flattened_page(src_page, tmpl_page, dst_doc, dst_page, calc_fields):
     scale = 3.0
     src_pix = src_page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), colorspace=pymupdf.csGRAY, annots=False)
@@ -256,7 +276,16 @@ for page_num in range(min(len(src), len(dst_pages))):
                 "used": False,
             }
             src_items.append(item)
-            if clean_name:
+            sc_key = _spell_cell_key(page_num, is_cb, clean_name, sw.rect)
+            if sc_key is not None:
+                # Adjust source row index relative to first spell row (y~171.8 in WotC PDF vs ~184.5 in template)
+                cy = (sw.rect.y0 + sw.rect.y1) / 2.0
+                cx = (sw.rect.x0 + sw.rect.x1) / 2.0
+                adj_y = cy + (2.0 if cx > 280 else 0.0)
+                first_y = 178.0 if (src_page.first_widget and any((w.field_name or "").endswith("Spell Table 1") and w.rect.y0 < 178 for w in src_page.widgets())) else 190.5
+                src_row = max(0, min(29, round((adj_y - first_y) / 19.73)))
+                src_by_name[("spell_cell", src_row, sc_key)] = item
+            elif clean_name:
                 src_by_name[(is_cb, clean_name)] = item
 
     if not src_items:
@@ -271,7 +300,10 @@ for page_num in range(min(len(src), len(dst_pages))):
         dw_is_cb = is_checkbox_widget(dst, dw)
         matched_item = None
 
-        if dw.field_name and (dw_is_cb, dw.field_name) in src_by_name:
+        dsc_key = _spell_cell_key(page_num, dw_is_cb, dw.field_name or "", dw.rect)
+        if dsc_key is not None:
+            matched_item = src_by_name.get(dsc_key)
+        elif dw.field_name and (dw_is_cb, dw.field_name) in src_by_name:
             matched_item = src_by_name[(dw_is_cb, dw.field_name)]
         else:
             dcx = (dw.rect.x0 + dw.rect.x1) / 2
