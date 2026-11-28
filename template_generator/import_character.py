@@ -264,7 +264,7 @@ for page_num in range(min(len(src), len(dst_pages))):
             best_dist = limit
 
             for item in src_items:
-                if item["used"] or item["is_cb"] != dw_is_cb:
+                if item["used"] or item["is_cb"] != dw_is_cb or "cx" not in item:
                     continue
                 dist = abs(item["cx"] - dcx) + abs(item["cy"] - dcy)
                 if dist < best_dist:
