@@ -7,7 +7,7 @@ import pymupdf
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(SCRIPT_DIR)
 
-def find_latest_template(prefix="2024_Template_v", subfolders=("", "Template Versions")):
+def find_latest_template(prefix="2024_Template_v", subfolders=("", "templates", "_internal", "Template Versions")):
     pattern = re.compile(rf"^{re.escape(prefix)}(\d+)(?:_fillable)?\.pdf$", re.IGNORECASE)
     matches = []
     import sys
