@@ -2920,7 +2920,7 @@ class PersonaSanctumApp(tk.Tk):
     def on_custom_asi_change(self):
 
 
-        ab_list = list(ABILITY_INDEX)
+        ab_list = list(self.cb_casi1.cget("values")) or list(ABILITY_INDEX)
 
 
         is_triple = (self.var_custom_asi_mode.get() == "+1 / +1 / +1")
@@ -3293,13 +3293,38 @@ class PersonaSanctumApp(tk.Tk):
         bg_cur = self.var_bg.get()
         is_custom_bg = (bg_cur == "Custom Background (2024 DMG)")
         bg_abs_raw = self.db.bg_meta.get(bg_cur, {}).get("abilities", [])
+        ab_short_map = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}
         allowed_abs = []
-        for entry in (bg_abs_raw or []):
-            if isinstance(entry, dict):
-                for k in entry.get("choose", {}).get("from", []) + list(entry.keys()):
-                    full_k = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}.get(k.lower(), k.title())
+        def _collect_ab_tokens(node):
+            if isinstance(node, str):
+                if node.lower() == "any":
+                    for a in ABILITY_INDEX:
+                        if a not in allowed_abs:
+                            allowed_abs.append(a)
+                else:
+                    full_k = ab_short_map.get(node.lower(), node.title())
                     if full_k in ABILITY_INDEX and full_k not in allowed_abs:
                         allowed_abs.append(full_k)
+            elif isinstance(node, list):
+                for item in node:
+                    _collect_ab_tokens(item)
+            elif isinstance(node, dict):
+                for k, v in node.items():
+                    if k.lower() in ab_short_map or k.title() in ABILITY_INDEX:
+                        _collect_ab_tokens(k)
+                    elif k in ("choose", "weighted", "from"):
+                        _collect_ab_tokens(v)
+        _collect_ab_tokens(bg_abs_raw)
+        if not allowed_abs and bg_cur and not is_custom_bg:
+            bg_row = next((r for r in self.db.sb_cond if r.get("Type") == "background" and r.get("Name", "").strip().lower() == bg_cur.lower()), None)
+            if bg_row:
+                m_ab = re.search(r"Ability Scores?:\s*([^
+]+)", bg_row.get("Original", ""), re.IGNORECASE)
+                if m_ab:
+                    for tok in re.split(r"[,/]|(?:and)", m_ab.group(1), flags=re.IGNORECASE):
+                        _collect_ab_tokens(tok.strip())
+        if is_custom_bg:
+            allowed_abs = list(ABILITY_INDEX)
         if is_custom_bg:
             allowed_abs = list(ABILITY_INDEX)
         if is_custom_bg or allowed_abs:
