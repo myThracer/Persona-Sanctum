@@ -398,7 +398,7 @@ class PersonaSanctumApp(tk.Tk):
 
         self.books_2014, self.books_2024 = get_available_books()
         self.source_vars = {b["id"]: tk.BooleanVar(value=False) for b in self.books_2014}
-        for b in self.books_2024: self.source_vars[b["id"]] = tk.BooleanVar(value=(b["id"] in DEFAULT_2024_SOURCES or b.get("is_homebrew", False)))
+        for b in self.books_2024: self.source_vars[b["id"]] = tk.BooleanVar(value=(b["id"] in DEFAULT_2024_SOURCES or (b.get("is_homebrew", False) and b["id"] != "WoW")))
         self.var_all_2014, self.var_all_2024 = tk.BooleanVar(value=False), tk.BooleanVar(value=True)
         self.db = PersonaDatabase(self._active_sources())
 

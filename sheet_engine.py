@@ -896,7 +896,7 @@ def get_available_books():
         "AAG", "SatO", "DSotDQ", "AI", "WBtW", "LR", "OGA", "AWM"
     }
     ALLOW_2024 = {
-        "XPHB", "FRHoF", "EFA", "AU", "DnDBeyondDrops", "ABH", "LFL", "RHW"
+        "XPHB", "FRHoF", "EFA", "AU", "DnDBeyondDrops", "ABH", "LFL", "RHW", "WoW"
     }
     b14 = [b for b in b14 if b["id"] in ALLOW_2014]
     b24 = [b for b in b24 if b["id"] in ALLOW_2024]
@@ -1646,7 +1646,7 @@ class PersonaDatabase:
         _existing_sb = {(r.get("Name","").strip().lower(), r.get("Type","")) for r in self.sb_cond}
         _final_sp = []
         for rn, rs, orig in self._raw_races:
-            label = f"{rn} [{rs}]" if _sp_counts[rn.lower()] > 1 else rn
+            label = f"{rn} [{rs}]" if (_sp_counts[rn.lower()] > 1 or rs == "WoW") else rn
             if label not in _final_sp:
                 _final_sp.append(label)
             if (label.lower(), "race") not in _existing_sb:
