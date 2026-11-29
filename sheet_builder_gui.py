@@ -1703,8 +1703,22 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        img_strip = ttk.LabelFrame(left, text="Selected Artwork (Species / Background / Class / Subclass)", padding=6, height=255)
-        img_strip.pack(fill="x", pady=(6, 4))
+        col2.rowconfigure(2, weight=1)
+        col2.columnconfigure(1, weight=1)
+        ch_box = ttk.LabelFrame(col2, text="Class & Subclass Feature Choices (Ordered by Level 1-20)", padding=6)
+        ch_box.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(8, 0))
+        ch_canvas = tk.Canvas(ch_box, height=160, highlightthickness=0)
+        ch_scroll = ttk.Scrollbar(ch_box, orient="vertical", command=ch_canvas.yview)
+        self.frm_dynamic_choices = ttk.Frame(ch_canvas)
+        self.frm_class_subchoices = ttk.Frame(self.frm_dynamic_choices)
+        self.frm_dynamic_choices.bind("<Configure>", lambda e: ch_canvas.configure(scrollregion=ch_canvas.bbox("all")))
+        ch_canvas.create_window((0, 0), window=self.frm_dynamic_choices, anchor="nw")
+        ch_canvas.configure(yscrollcommand=ch_scroll.set)
+        ch_canvas.pack(side="left", fill="both", expand=True)
+        ch_scroll.pack(side="right", fill="y")
+
+        img_strip = ttk.LabelFrame(left, text="Selected Artwork (Species / Background / Class / Subclass)", padding=6, height=265)
+        img_strip.pack(fill="both", expand=True, pady=(6, 0))
         img_strip.pack_propagate(False)
         self.core_img_labels = {}
         for idx_i, (k_i, title_i) in enumerate([("species", "Species"), ("background", "Background"), ("class", "Class"), ("subclass", "Subclass")]):
@@ -1715,55 +1729,6 @@ class PersonaSanctumApp(tk.Tk):
             lbl_im = ttk.Label(card, text="No Image", anchor="center")
             lbl_im.pack(pady=2)
             self.core_img_labels[k_i] = lbl_im
-
-        ch_box = ttk.LabelFrame(left, text="Class & Subclass Feature Choices (Ordered by Level 1-20)", padding=6)
-        ch_box.pack(fill="both", expand=True, pady=(4, 0))
-        ch_canvas = tk.Canvas(ch_box, height=110, highlightthickness=0)
-
-
-
-
-
-        ch_scroll = ttk.Scrollbar(ch_box, orient="vertical", command=ch_canvas.yview)
-
-
-
-
-
-        self.frm_dynamic_choices = ttk.Frame(ch_canvas)
-
-
-        self.frm_class_subchoices = ttk.Frame(self.frm_dynamic_choices)
-
-
-
-
-
-        self.frm_dynamic_choices.bind("<Configure>", lambda e: ch_canvas.configure(scrollregion=ch_canvas.bbox("all")))
-
-
-
-
-
-        ch_canvas.create_window((0, 0), window=self.frm_dynamic_choices, anchor="nw")
-
-
-
-
-
-        ch_canvas.configure(yscrollcommand=ch_scroll.set)
-
-
-
-
-
-        ch_canvas.pack(side="left", fill="both", expand=True)
-
-
-
-
-
-        ch_scroll.pack(side="right", fill="y")
 
 
 
