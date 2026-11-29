@@ -1192,7 +1192,7 @@ class PersonaDatabase:
                 skills = [k.title() for sp in b.get("skillProficiencies", []) if isinstance(sp, dict) for k, v in sp.items() if v is True]
                 seq = b.get("startingEquipment")
                 eq_list = [strip_5etools(x) for x in seq[0].get("default", [])] if isinstance(seq, list) and seq and isinstance(seq[0], dict) else []
-                self.bg_meta[b["name"]] = {"feat": feats if feats else "", "skills": skills, "start_eq": eq_list, "abilities": b.get("ability", [])}
+                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": skills, "start_eq": eq_list, "abilities": b.get("ability", [])}
                 if b["name"].strip().lower() not in _seen_bg:
                     fluff_txt = _bg_fluff_map.get((b["name"].strip().lower(), b["source"].strip().lower())) or _bg_fluff_by_name.get(b["name"].strip().lower(), "")
                     mech_txt = flatten_entries(b.get("entries", [])).strip()
