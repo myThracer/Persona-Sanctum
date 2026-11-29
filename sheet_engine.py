@@ -1861,9 +1861,7 @@ class PersonaDatabase:
                 if isinstance(item, dict) and item.get("name"):
                     body = flatten_entries(item.get("entries", [])).strip()
                     lines.append(f"  * [{sec_lbl[:-1]}] {item['name']}: {body}")
-        return "
-".join(lines) + "
-"
+        return "\n".join(lines) + "\n"
 
     def get_image_path(self, kind, name):
         import os, re
