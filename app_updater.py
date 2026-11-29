@@ -25,7 +25,7 @@ def download_and_stage(parent_dir, on_done, on_err):
         tmp_dir = tempfile.mkdtemp(prefix="ps_app_upd_")
         try:
             zip_path = os.path.join(tmp_dir, "repo.zip")
-            zip_url = f"https://github.com{OWNER}/{REPO}/archive/refs/heads/{BRANCH}.zip"
+            zip_url = f"https://github.com/{OWNER}/{REPO}/archive/refs/heads/{BRANCH}.zip"
             req = urllib.request.Request(zip_url, headers={"User-Agent": "PersonaSanctum"})
             with _opener().open(req, timeout=30) as resp, open(zip_path, "wb") as out:
                 shutil.copyfileobj(resp, out)
