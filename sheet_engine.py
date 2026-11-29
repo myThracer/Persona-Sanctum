@@ -914,6 +914,7 @@ class PersonaDatabase:
 
     def __init__(self, active_sources=None):
         srcs = set(active_sources) if active_sources is not None else set(ALLOWED_SOURCES)
+        self.srcs = srcs
         self.class_features = _read_csv(_engine_path("output", "2024_class_features.csv"))
         self.spells = [r for r in _read_csv(_engine_path("output", "2024_spells.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
         self.equip_1line = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "2024_equipment_1line.csv")) if r.get("Name")}
@@ -1879,7 +1880,7 @@ class PersonaDatabase:
             for obj in data.get(grp, []):
 
 
-                if obj.get("name") == target and obj.get("source") in srcs:
+                if obj.get("name") == target and obj.get("source") in self.srcs:
 
 
                     for prog in obj.get("optionalfeatureProgression", []):
@@ -1915,7 +1916,7 @@ class PersonaDatabase:
         for cf in data.get("classFeature", []):
 
 
-            if cf.get("source") in srcs and int(cf.get("level", 99)) <= level:
+            if cf.get("source") in self.srcs and int(cf.get("level", 99)) <= level:
 
 
                 self._extract_choice_nodes(cf, int(cf.get("level", 1)), results, ref_children)
@@ -1924,13 +1925,13 @@ class PersonaDatabase:
         if sub_name:
 
 
-            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in srcs), sub_name)
+            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in self.srcs), sub_name)
 
 
             for scf in data.get("subclassFeature", []):
 
 
-                if scf.get("source") in srcs and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
+                if scf.get("source") in self.srcs and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
 
 
                     self._extract_choice_nodes(scf, int(scf.get("level", 3)), results, ref_children)
@@ -2056,7 +2057,7 @@ class PersonaDatabase:
         for c in data.get("class", []):
 
 
-            if c.get("name") == cls_name and c.get("source") in srcs:
+            if c.get("name") == cls_name and c.get("source") in self.srcs:
 
 
                 parse_add_spells(c.get("additionalSpells"))
@@ -2065,7 +2066,7 @@ class PersonaDatabase:
         for cf in data.get("classFeature", []):
 
 
-            if cf.get("source") in srcs and int(cf.get("level", 99)) <= level:
+            if cf.get("source") in self.srcs and int(cf.get("level", 99)) <= level:
 
 
                 parse_add_spells(cf.get("additionalSpells"))
@@ -2074,13 +2075,13 @@ class PersonaDatabase:
         if sub_name:
 
 
-            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in srcs), sub_name)
+            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in self.srcs), sub_name)
 
 
             for sc in data.get("subclass", []):
 
 
-                if sc.get("name") == sub_name and sc.get("source") in srcs:
+                if sc.get("name") == sub_name and sc.get("source") in self.srcs:
 
 
                     parse_add_spells(sc.get("additionalSpells"))
@@ -2089,7 +2090,7 @@ class PersonaDatabase:
             for scf in data.get("subclassFeature", []):
 
 
-                if scf.get("source") in srcs and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
+                if scf.get("source") in self.srcs and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
 
 
                     parse_add_spells(scf.get("additionalSpells"))
