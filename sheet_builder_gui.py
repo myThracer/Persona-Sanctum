@@ -478,6 +478,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.var_hp = tk.IntVar(value=10)
+        self.var_hp.trace_add("write", lambda *a: self._refresh_reference_pane() if hasattr(self, "_refresh_reference_pane") else None)
 
 
 
@@ -2563,7 +2564,7 @@ class PersonaSanctumApp(tk.Tk):
         out = []
         for fk, fvar in getattr(self, "class_subchoice_vars", {}).items():
             if fk.startswith("Wild Shape Form #") and fvar.get().strip():
-                sb = self.db.format_wildshape_statblock(fvar.get().strip(), cls_name, sub_name, lvl, d_scores, d_skills, pb)
+                sb = self.db.format_wildshape_statblock(fvar.get().strip(), cls_name, sub_name, lvl, d_scores, d_skills, pb, druid_hp=int(self.var_hp.get()))
                 if sb:
                     out.append(sb)
         return out
