@@ -548,87 +548,66 @@ def strip_5etools(text):
 
 
 def flatten_entries(entries):
-
-
-
-
-
-    parts = []
-
-
-
-
-
+    blocks = []
     if isinstance(entries, str):
-
-
-
-
-
-        parts.append(strip_5etools(entries))
-
-
-
-
-
+        t = strip_5etools(entries).strip()
+        if t:
+            blocks.append(t)
     elif isinstance(entries, list):
-
-
-
-
-
         for item in entries:
-
-
-
-
-
-            parts.append(flatten_entries(item))
-
-
-
-
-
+            sub = flatten_entries(item)
+            if sub:
+                blocks.append(sub)
     elif isinstance(entries, dict):
+        etype = entries.get("type", "")
+        name = strip_5etools(entries.get("name", "")).strip()
+        if etype == "table":
+            tlines = []
+            if entries.get("caption"):
+                tlines.append(f"[{strip_5etools(entries['caption'])}]")
+            if entries.get("colLabels"):
+                tlines.append(" | ".join(strip_5etools(str(c)) for c in entries["colLabels"]))
+            for row in entries.get("rows", []):
+                tlines.append(" | ".join(strip_5etools(str(c)) for c in row))
+            if tlines:
+                blocks.append("\n".join(tlines))
+        elif etype == "list":
+            litems = []
+            for it in entries.get("items", []):
+                if isinstance(it, dict):
+                    iname = strip_5etools(it.get("name", "")).strip().rstrip(":")
+                    ibody = flatten_entries(it.get("entries") or it.get("entry") or "")
+                    litems.append(f"• {iname}: {ibody}" if iname and ibody else f"• {iname or ibody}")
+                else:
+                    litems.append(f"• {flatten_entries(it)}")
+            if litems:
+                blocks.append("\n".join(litems))
+        else:
+            inner_parts = []
+            if isinstance(entries.get("entry"), str):
+                inner_parts.append(strip_5etools(entries["entry"]).strip())
+            if "entries" in entries:
+                inner_parts.append(flatten_entries(entries["entries"]))
+            if "items" in entries:
+                inner_parts.append(flatten_entries(entries["items"]))
+            body = "\n\n".join(p for p in inner_parts if p)
+            if name and body:
+                blocks.append(f"{name}. {body}" if etype == "entries" and len(body) < 160 and "\n" not in body else f"{name}:\n{body}")
+            elif name or body:
+                blocks.append(name or body)
+    return "\n\n".join(b for b in blocks if b)
 
 
-
-
-
-        if entries.get("name"):
-
-
-
-
-
-            parts.append(f"{entries['name']}:")
-
-
-
-
-
-        for key in ("entries", "items"):
-
-
-
-
-
-            if key in entries:
-
-
-
-
-
-                parts.append(flatten_entries(entries[key]))
-
-
-
-
-
-    return " ".join(p.strip() for p in parts if p and p.strip())
-
-
-
+def _condense_hb(orig):
+    if not orig:
+        return orig
+    out = orig
+    for term in sorted(SHORTHAND_GLOSSARY.keys(), key=len, reverse=True):
+        pref, comp = SHORTHAND_GLOSSARY[term]
+        tok = comp or pref
+        if tok and tok.lower() != term.lower():
+            out = re.sub(rf"(?<![\w(])({re.escape(term)}s?)(?![\w)])", tok, out, flags=re.IGNORECASE)
+    return out
 
 
 def pick_condensed_text(row, mode="Condensed"):
@@ -1546,33 +1525,33 @@ class PersonaDatabase:
                 if scf.get("source") in srcs and uid not in referenced_uids:
                     orig = flatten_entries(_expand_refs(scf.get("entries", [])))
                     if orig:
-                        self.class_features.append({"Class": scf.get("className", "").strip(), "Subclass": scf.get("subclassShortName", "").strip(), "Level": str(scf.get("level", 3)), "Name": scf.get("name", ""), "Type": "subclassFeature", "Source": scf["source"], "Original": orig, "Condensed": orig})
+                        self.class_features.append({"Class": scf.get("className", "").strip(), "Subclass": scf.get("subclassShortName", "").strip(), "Level": str(scf.get("level", 3)), "Name": scf.get("name", ""), "Type": "subclassFeature", "Source": scf["source"], "Original": orig, "Condensed": _condense_hb(orig)})
             for rc in hb.get("race", []):
                 if rc.get("source") in srcs and (rn := rc["name"].strip()) not in self.species_list:
                     orig = flatten_entries(rc.get("entries",[])); self.species_list = sorted(set(self.species_list)|{rn})
-                    self.sb_cond.append({"Name":rn,"Type":"race","Source":rc["source"],"Original":orig,"Condensed":orig})
+                    self.sb_cond.append({"Name":rn,"Type":"race","Source":rc["source"],"Original":orig,"Condensed":_condense_hb(orig)})
             for bg in hb.get("background", []):
                 if bg.get("source") in srcs:
                     bn, orig = bg["name"].strip(), flatten_entries(bg.get("entries",[]))
                     self.bg_meta[bn] = {"feat":"","skills":[k.title() for sp in bg.get("skillProficiencies",[]) if isinstance(sp,dict) for k,v in sp.items() if v is True],"start_eq":[],"abilities":bg.get("ability",[])}
-                    if bn not in self.backgrounds_list: self.backgrounds_list = sorted(set(self.backgrounds_list)|{bn}); self.sb_cond.append({"Name":bn,"Type":"background","Source":bg["source"],"Original":orig,"Condensed":orig})
+                    if bn not in self.backgrounds_list: self.backgrounds_list = sorted(set(self.backgrounds_list)|{bn}); self.sb_cond.append({"Name":bn,"Type":"background","Source":bg["source"],"Original":orig,"Condensed":_condense_hb(orig)})
             for ft in hb.get("feat", []):
                 if ft.get("source") in srcs and ft["name"] not in self.feat_lookup:
                     has4 = any(isinstance(p,dict) and p.get("level",1)>=4 for p in ft.get("prerequisite",[]))
                     tier = CAT.get(ft.get("category","G"), "General Feat" if has4 else "Origin Feat")
-                    orig = flatten_entries(ft.get("entries",[])); row = {"Name":ft["name"],"Original":orig,"Condensed":orig}
+                    orig = flatten_entries(ft.get("entries",[])); row = {"Name":ft["name"],"Original":orig,"Condensed":_condense_hb(orig)}
                     self.feats_by_tier[tier].append(row); self.feat_lookup[ft["name"]] = row; self.feat_json_by_name[ft["name"]] = ft
             for sp in hb.get("spell", []):
                 if sp.get("source") in srcs:
                     t0 = next(iter(sp.get("time") or []), {})
-                    self.spell_lookup[sn] = {"Name":sn,"Level":str(sp.get("level",0)),"School":SCHOOL.get(sp.get("school",""),""),"Cast_Time":f"{t0.get('number',1)} {str(t0.get('unit','action')).title()}","Range":"","Source":sp["source"],"Original":orig,"Condensed":orig,"Spell_Notes_2Line":orig[:95]}
+                    self.spell_lookup[sn] = {"Name":sn,"Level":str(sp.get("level",0)),"School":SCHOOL.get(sp.get("school",""),""),"Cast_Time":f"{t0.get('number',1)} {str(t0.get('unit','action')).title()}","Range":"","Source":sp["source"],"Original":orig,"Condensed":_condense_hb(orig),"Spell_Notes_2Line":orig[:95]}
                     cnames = [c.get("name") for c in (sp.get("classes",{}).get("fromClassList",[])+sp.get("classes",{}).get("fromClassListVariant",[])) if isinstance(c,dict) and c.get("name")]
                     if cnames: self.spell_classes.setdefault(sp["source"].lower(),{}).setdefault(sn.lower(),{}).setdefault("class",{})["XPHB"] = {cn:True for cn in cnames}
             for kn in ("baseitem","item"):
                 for it in hb.get(kn, []):
                     if it.get("source") in srcs and it["name"] not in self.equipment_lookup:
                         orig = flatten_entries(it.get("entries",[])); is_m = bool(it.get("rarity") and it.get("rarity") not in ("none","unknown")) or bool(it.get("wondrous"))
-                        rec = {"name":it["name"],"category":"Weapons" if it.get("weapon") else ("Wondrous Items" if is_m else "Adventuring Gear"),"tag":"[Drop]","is_magic":is_m,"rarity_rank":RARITY_ORDER.get(str(it.get("rarity","none")).lower(),1),"cost_gp":round(float(it.get("value",0))/100.0,2),"attune":bool(it.get("reqAttune")),"original":orig,"condensed":orig,"one_line":it["name"]}
+                        rec = {"name":it["name"],"category":"Weapons" if it.get("weapon") else ("Wondrous Items" if is_m else "Adventuring Gear"),"tag":"[Drop]","is_magic":is_m,"rarity_rank":RARITY_ORDER.get(str(it.get("rarity","none")).lower(),1),"cost_gp":round(float(it.get("value",0))/100.0,2),"attune":bool(it.get("reqAttune")),"original":orig,"condensed":_condense_hb(orig),"one_line":it["name"]}
                         self.equipment_items.append(rec); self.equipment_lookup[it["name"]] = rec
 
     def get_class_subchoices(self, choice_val):
@@ -1866,7 +1845,7 @@ class PersonaDatabase:
                             orig = flatten_entries(it.get("entries", it.get("entry", [])))
 
 
-                            self.choice_desc_lookup[it["name"].strip().rstrip(".")] = {"Name": it["name"].strip().rstrip("."), "Original": orig, "Condensed": orig}
+                            self.choice_desc_lookup[it["name"].strip().rstrip(".")] = {"Name": it["name"].strip().rstrip("."), "Original": orig, "Condensed": _condense_hb(orig)}
 
 
                     if len(bopts) >= 2 and any(k in fname.lower() for k in ("order", "versatility", "strike", "fury", "prey", "tactic", "scholar", "totem", "aspect", "terrain", "favored", "land", "circle")):
