@@ -1,3 +1,4 @@
+from PIL import Image, ImageTk
 ﻿import re
 import os
 
@@ -1683,19 +1684,21 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+        img_strip = ttk.LabelFrame(left, text="Selected Artwork (Species / Background / Class / Subclass)", padding=4)
+        img_strip.pack(fill="x", pady=(6, 2))
+        self.core_img_labels = {}
+        for idx_i, (k_i, title_i) in enumerate([("species", "Species"), ("background", "Background"), ("class", "Class"), ("subclass", "Subclass")]):
+            card = ttk.Frame(img_strip)
+            card.grid(row=0, column=idx_i, padx=4, pady=2, sticky="nsew")
+            img_strip.columnconfigure(idx_i, weight=1)
+            ttk.Label(card, text=title_i, font=("Segoe UI", 8, "bold")).pack()
+            lbl_im = ttk.Label(card, text="No Image", anchor="center")
+            lbl_im.pack(pady=2)
+            self.core_img_labels[k_i] = lbl_im
+
         ch_box = ttk.LabelFrame(left, text="Class & Subclass Feature Choices (Ordered by Level 1-20)", padding=6)
-
-
-
-
-
-        ch_box.pack(fill="both", expand=True, pady=(8, 0))
-
-
-
-
-
-        ch_canvas = tk.Canvas(ch_box, highlightthickness=0)
+        ch_box.pack(fill="both", expand=True, pady=(4, 0))
+        ch_canvas = tk.Canvas(ch_box, height=130, highlightthickness=0)
 
 
 
@@ -2176,6 +2179,10 @@ class PersonaSanctumApp(tk.Tk):
 
 
             acb.grid(row=i, column=1, padx=4, pady=2)
+        eq_img_box = ttk.LabelFrame(left, text="Equipment Artwork Preview", padding=6)
+        eq_img_box.pack(fill="both", expand=True, pady=(6, 0))
+        self.lbl_eq_img = ttk.Label(eq_img_box, text="Select an item to preview artwork", anchor="center")
+        self.lbl_eq_img.pack(fill="both", expand=True)
 
 
 
@@ -2253,12 +2260,9 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+        self.lbl_spell_img = ttk.Label(right, text="Select a spell to preview artwork", anchor="center")
+        self.lbl_spell_img.pack(fill="x", pady=(0, 6))
         self.txt_spell_desc = scrolledtext.ScrolledText(right, wrap="word", font=("Segoe UI", 9))
-
-
-
-
-
         self.txt_spell_desc.pack(fill="both", expand=True)
 
 
@@ -2539,6 +2543,11 @@ class PersonaSanctumApp(tk.Tk):
 
 
         cls_name, lvl, cmode = self.var_class.get(), self.var_level.get(), self.var_condense.get()
+        if hasattr(self, "core_img_labels"):
+            self._set_preview_image(self.core_img_labels["species"], "species", self.var_species.get(), 120, 130, "No Species Art")
+            self._set_preview_image(self.core_img_labels["background"], "background", self.var_bg.get(), 120, 130, "No Bg Art")
+            self._set_preview_image(self.core_img_labels["class"], "class", cls_name, 120, 130, "No Class Art")
+            self._set_preview_image(self.core_img_labels["subclass"], "subclass", self.var_subclass.get() if lvl >= 3 else "", 120, 130, "No Subclass Art")
 
 
         sp, bg = self.var_species.get(), self.var_bg.get()
@@ -3131,6 +3140,24 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+
+    def _set_preview_image(self, lbl_widget, kind, name, max_w=135, max_h=150, placeholder="No Image"):
+        if not hasattr(self, "_img_refs"):
+            self._img_refs = {}
+        path = self.db.get_image_path(kind, name) if hasattr(self.db, "get_image_path") else None
+        if not path:
+            lbl_widget.configure(image="", text=placeholder)
+            self._img_refs[id(lbl_widget)] = None
+            return
+        try:
+            im = Image.open(path)
+            im.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
+            tk_im = ImageTk.PhotoImage(im)
+            self._img_refs[id(lbl_widget)] = tk_im
+            lbl_widget.configure(image=tk_im, text="")
+        except Exception:
+            lbl_widget.configure(image="", text=placeholder)
+            self._img_refs[id(lbl_widget)] = None
 
     def on_core_change(self, reset_choices=False):
         if not hasattr(self, "cb_subclass"):
@@ -4044,11 +4071,8 @@ class PersonaSanctumApp(tk.Tk):
 
 
         if it:
-
-
-
-
-
+            if hasattr(self, "lbl_eq_img"):
+                self._set_preview_image(self.lbl_eq_img, "item", it.get("name", ""), 220, 190, "No Item Artwork")
             self.txt_eq_desc.delete("1.0", "end")
 
 
@@ -4482,11 +4506,8 @@ class PersonaSanctumApp(tk.Tk):
 
 
         sp = self.db.spell_lookup.get(name)
-
-
-
-
-
+        if hasattr(self, "lbl_spell_img"):
+            self._set_preview_image(self.lbl_spell_img, "spell", name, 220, 180, "No Spell Artwork")
         self.txt_spell_desc.delete("1.0", "end")
 
 
