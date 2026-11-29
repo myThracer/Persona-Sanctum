@@ -1527,9 +1527,26 @@ class PersonaDatabase:
                 if sc.get("source") in srcs:
                     cn, sn = sc.get("className","").strip(), sc.get("name","").strip()
                     if cn and sn: self.subclasses_by_class[cn] = sorted(set(self.subclasses_by_class.get(cn,[]))|{sn})
+            scf_by_uid = {f"{x.get('name')}|{x.get('className')}|{x.get('classSource')}|{x.get('subclassShortName')}|{x.get('source')}|{x.get('level')}": x for x in hb.get("subclassFeature", [])}
+            def _expand_refs(entries):
+                out = []
+                for e in (entries or []):
+                    if isinstance(e, dict) and e.get("type") in ("refSubclassFeature", "refClassFeature"):
+                        ref_obj = scf_by_uid.get(e.get("subclassFeature") or e.get("classFeature") or "")
+                        if ref_obj:
+                            out.append({"type": "entries", "name": ref_obj.get("name", ""), "entries": _expand_refs(ref_obj.get("entries", []))})
+                    elif isinstance(e, dict) and "entries" in e:
+                        ec = dict(e); ec["entries"] = _expand_refs(e["entries"]); out.append(ec)
+                    else:
+                        out.append(e)
+                return out
+            referenced_uids = {e.get("subclassFeature") for x in hb.get("subclassFeature", []) for e in x.get("entries", []) if isinstance(e, dict) and e.get("type") == "refSubclassFeature"}
             for scf in hb.get("subclassFeature", []):
-                if scf.get("source") in srcs and (orig := flatten_entries(scf.get("entries",[]))):
-                    self.class_features.append({"Class":scf.get("className","").strip(),"Level":str(scf.get("level",3)),"Name":scf.get("name",""),"Type":"subclassFeature","Source":scf["source"],"Original":orig,"Condensed":orig})
+                uid = f"{scf.get('name')}|{scf.get('className')}|{scf.get('classSource')}|{scf.get('subclassShortName')}|{scf.get('source')}|{scf.get('level')}"
+                if scf.get("source") in srcs and uid not in referenced_uids:
+                    orig = flatten_entries(_expand_refs(scf.get("entries", [])))
+                    if orig:
+                        self.class_features.append({"Class": scf.get("className", "").strip(), "Subclass": scf.get("subclassShortName", "").strip(), "Level": str(scf.get("level", 3)), "Name": scf.get("name", ""), "Type": "subclassFeature", "Source": scf["source"], "Original": orig, "Condensed": orig})
             for rc in hb.get("race", []):
                 if rc.get("source") in srcs and (rn := rc["name"].strip()) not in self.species_list:
                     orig = flatten_entries(rc.get("entries",[])); self.species_list = sorted(set(self.species_list)|{rn})
