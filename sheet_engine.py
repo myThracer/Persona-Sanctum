@@ -914,12 +914,12 @@ class PersonaDatabase:
 
     def __init__(self, active_sources=None):
         srcs = set(active_sources) if active_sources is not None else set(ALLOWED_SOURCES)
-        self.class_features = [r for r in _read_csv(_engine_path("output", "2024_class_features.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
+        self.class_features = _read_csv(_engine_path("output", "2024_class_features.csv"))
         self.spells = [r for r in _read_csv(_engine_path("output", "2024_spells.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
         self.equip_1line = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "2024_equipment_1line.csv")) if r.get("Name")}
         self.feats_cond = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_feats_condensed.csv")) if r.get("Name")}
         self.items_cond = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_items_condensed.csv")) if r.get("Name")}
-        self.sb_cond = [r for r in _read_csv(_engine_path("output", "Condensed", "2024_species_and_backgrounds_condensed.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
+        self.sb_cond = _read_csv(_engine_path("output", "Condensed", "2024_species_and_backgrounds_condensed.csv"))
         self.feat_cond_by_name = {r["Name"].strip().lower(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_features_condensed.csv")) if r.get("Name")}
         self.class_meta, self.subclasses_by_class, self.class_json_data = {}, {}, {}
 
@@ -1305,7 +1305,7 @@ class PersonaDatabase:
                     continue
 
 
-                t = str(it.get("type", "")).split("|").pop(0)
+                t = str(it.get("type", "")).split("|")[0].pop(0)
 
 
                 is_magic = bool(it.get("rarity") and it.get("rarity") not in ("none", "unknown")) or bool(it.get("wondrous"))

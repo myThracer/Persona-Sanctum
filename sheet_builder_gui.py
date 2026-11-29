@@ -1093,8 +1093,12 @@ class PersonaSanctumApp(tk.Tk):
                 def _done():
                     if prog and prog.winfo_exists(): prog.destroy()
                     self.books_2014, self.books_2024 = get_available_books()
-                    for b in self.books_2014 + self.books_2024:
-                        if b["id"] not in self.source_vars: self.source_vars[b["id"]] = tk.BooleanVar(value=True)
+                    for b in self.books_2024:
+                        if b["id"] not in self.source_vars:
+                            self.source_vars[b["id"]] = tk.BooleanVar(value=True)
+                            if hasattr(self, "_inner_2024"):
+                                yr = b["published"][:4] if b["published"] else ""
+                                ttk.Checkbutton(self._inner_2024, text=f"[{b.get('abbr') or b['id']}] {b['name']}" + (f" ({yr})" if yr and yr not in b["name"] else ""), variable=self.source_vars[b["id"]], command=self._on_sources_changed).pack(anchor="w", pady=2)
                     self._on_sources_changed()
                     if hasattr(self, "lbl_data_sync"): self.lbl_data_sync.configure(text="Data: Up to date")
                     if not silent: messagebox.showinfo("Data Updated", "Reference JSONs imported, condensed CSVs rebuilt, and database reloaded!", parent=self)
@@ -1324,6 +1328,7 @@ class PersonaSanctumApp(tk.Tk):
             inner = ttk.Frame(cv); inner.bind("<Configure>", lambda e, c=cv: c.configure(scrollregion=c.bbox("all")))
             cv.create_window((0, 0), window=inner, anchor="nw"); cv.configure(yscrollcommand=sb.set)
             cv.pack(side="left", fill="both", expand=True); sb.pack(side="right", fill="y")
+            if ed_k == "2024": self._inner_2024 = inner
             for b in blist:
                 yr = b["published"][:4] if b["published"] else ""
                 ttk.Checkbutton(inner, text=f"[{b.get('abbr') or b['id']}] {b['name']}" + (f" ({yr})" if yr and yr not in b["name"] else ""), variable=self.source_vars[b["id"]], command=self._on_sources_changed).pack(anchor="w", pady=2)
@@ -1335,7 +1340,7 @@ class PersonaSanctumApp(tk.Tk):
         hb_dir = Path(PARENT_DIR) / "user_data" / "homebrew"; hb_dir.mkdir(parents=True, exist_ok=True)
         opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
         for raw_u in (cfg.get("homebrew_urls") or ["https://githubusercontent.com"]):
-            u = raw_u.strip().split("?")
+            u = raw_u.strip().split("?")[0]
             try:
                 fn = "".join(c if c.isalnum() or c in "._-" else "_" for c in urllib.parse.unquote(u.split("/")[-1])) or "homebrew.json"
                 with opener.open(urllib.request.Request(u, headers={"User-Agent": "PersonaSanctum"}), timeout=20) as r, open(hb_dir / fn, "wb") as o: shutil.copyfileobj(r, o)
