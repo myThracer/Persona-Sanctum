@@ -1710,7 +1710,7 @@ class PersonaDatabase:
                 if ALLOWED_SOURCES and src not in ALLOWED_SOURCES:
                     continue
                 mtype = m.get("type")
-                t_str = (mtype.get("type") if isinstance(mtype, dict) else str(mtype or "")).lower()
+                t_raw = mtype.get("type") if isinstance(mtype, dict) else mtype; t_str = str(t_raw.get("type") if isinstance(t_raw, dict) else (t_raw or "")).lower()
                 name = (m.get("name") or "").strip()
                 is_elem = name in ("Air Elemental", "Earth Elemental", "Fire Elemental", "Water Elemental")
                 if t_str != "beast" and not is_elem:
