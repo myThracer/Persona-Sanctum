@@ -1,5 +1,5 @@
 from PIL import Image, ImageTk
-﻿import re
+import re
 import os
 
 
