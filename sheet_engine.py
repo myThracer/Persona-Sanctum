@@ -1087,18 +1087,54 @@ class PersonaDatabase:
 
 
 
-        # Load all species & subraces directly from races.json filtered by active srcs
+        # Load all species & subraces directly from races.json (resolving _copy & fluff fallback)
         _raw_races = []
         _races_json = _read_json(_engine_path("reference_data", "data", "races.json"))
+        _fluff_json = _read_json(_engine_path("reference_data", "data", "fluff-races.json"))
+        _fluff_map = {
+            (fl.get("name", "").strip().lower(), fl.get("source", "").strip().lower()): flatten_entries(fl.get("entries", []))
+            for fl in _fluff_json.get("raceFluff", []) if isinstance(fl, dict)
+        }
         _base_race_map = {}
         for rc in _races_json.get("race", []):
             rname = (rc.get("name") or "").strip()
             rsrc = (rc.get("source") or "").strip()
             if rname and rsrc:
                 _base_race_map[(rname.lower(), rsrc.lower())] = rc
+
+        def _resolve_race_entries(rc_obj, depth=0):
+            if not isinstance(rc_obj, dict) or depth > 5:
+                return []
+            ents = list(rc_obj.get("entries") or [])
+            cp = rc_obj.get("_copy")
+            if isinstance(cp, dict):
+                t_name = (cp.get("name") or "").strip().lower()
+                t_src = (cp.get("source") or "").strip().lower()
+                parent = _base_race_map.get((t_name, t_src))
+                if parent:
+                    p_ents = _resolve_race_entries(parent, depth + 1)
+                    # Apply _mod remove/replace if present
+                    mods = (cp.get("_mod") or {}).get("entries", [])
+                    if isinstance(mods, dict):
+                        mods = [mods]
+                    rem_names = {m.get("names", "").lower() for m in mods if isinstance(m, dict) and m.get("mode") == "removeArr" and isinstance(m.get("names"), str)}
+                    if isinstance(mods, list):
+                        for m in mods:
+                            if isinstance(m, dict) and m.get("mode") == "removeArr" and isinstance(m.get("names"), list):
+                                rem_names.update(x.lower() for x in m["names"] if isinstance(x, str))
+                    filtered_p = [e for e in p_ents if not (isinstance(e, dict) and (e.get("name") or "").lower() in rem_names)]
+                    ents = filtered_p + ents
+            return ents
+
+        for rc in _races_json.get("race", []):
+            rname = (rc.get("name") or "").strip()
+            rsrc = (rc.get("source") or "").strip()
             if rname and rsrc in srcs:
-                orig = flatten_entries(rc.get("entries", []))
+                orig = flatten_entries(_resolve_race_entries(rc)).strip()
+                if not orig:
+                    orig = _fluff_map.get((rname.lower(), rsrc.lower()), "")
                 _raw_races.append((rname, rsrc, orig))
+
         for sr in _races_json.get("subrace", []):
             sname = (sr.get("name") or "").strip()
             rname = (sr.get("raceName") or "").strip()
@@ -1107,8 +1143,11 @@ class PersonaDatabase:
                 continue
             disp_base = f"{rname} ({sname})" if sname else rname
             base_rc = _base_race_map.get((rname.lower(), (sr.get("raceSource") or ssrc).lower()), {})
-            orig = flatten_entries((base_rc.get("entries") or []) + (sr.get("entries") or []))
+            orig = flatten_entries(_resolve_race_entries(base_rc) + list(sr.get("entries") or [])).strip()
+            if not orig:
+                orig = _fluff_map.get((rname.lower(), ssrc.lower()), "")
             _raw_races.append((disp_base, ssrc, orig))
+
         # Preserve any condensed CSV entries whose Source is active and not yet covered
         _seen_pair = {(n.lower(), s.lower()) for n, s, _ in _raw_races}
         for r in self.sb_cond:
@@ -1120,10 +1159,6 @@ class PersonaDatabase:
                     _seen_pair.add((rn.lower(), rs.lower()))
         self._raw_races = _raw_races
         self.species_list = []
-
-
-
-
 
         self.backgrounds_list = sorted({r["Name"].strip() for r in self.sb_cond if r.get("Type") == "background"})
 
