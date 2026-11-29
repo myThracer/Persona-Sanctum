@@ -475,6 +475,9 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.var_custom_asi3 = tk.StringVar(value="Dexterity")
+        self.var_custom_sk1 = tk.StringVar(value="Perception")
+        self.var_custom_sk2 = tk.StringVar(value="Insight")
+        self.var_custom_tool = tk.StringVar(value="Thieves' Tools")
 
 
         self.var_hp = tk.IntVar(value=10)
@@ -1606,12 +1609,41 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.lbl_casi3 = ttk.Label(self.frm_custom_bg, text="+1 Ability:")
-
-
         self.cb_casi3 = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_asi3, values=list(ABILITY_INDEX), state="readonly", width=15)
-
-
         self.cb_casi3.bind("<<ComboboxSelected>>", lambda e: self.on_custom_asi_change())
+
+        all_skills_sorted = sorted(k.title() for k in SKILL_NAME_TO_CB)
+        tools_2024 = [
+            "Alchemist's Supplies", "Brewer's Supplies", "Calligrapher's Supplies",
+            "Carpenter's Tools", "Cartographer's Tools", "Cobbler's Tools",
+            "Cook's Utensils", "Disguise Kit", "Forgery Kit",
+            "Gaming Set (Dice)", "Gaming Set (Dragonchess)", "Gaming Set (Playing Cards)", "Gaming Set (Three-Dragon Ante)",
+            "Glassblower's Tools", "Herbalism Kit", "Jeweler's Tools",
+            "Leatherworker's Tools", "Mason's Tools",
+            "Musical Instrument (Bagpipes)", "Musical Instrument (Drum)", "Musical Instrument (Dulcimer)",
+            "Musical Instrument (Flute)", "Musical Instrument (Horn)", "Musical Instrument (Lute)",
+            "Musical Instrument (Lyre)", "Musical Instrument (Pan Flute)", "Musical Instrument (Shawm)", "Musical Instrument (Viol)",
+            "Navigator's Tools", "Painter's Supplies", "Poisoner's Kit",
+            "Potter's Tools", "Smith's Tools", "Thieves' Tools",
+            "Tinker's Tools", "Weaver's Tools", "Woodcarver's Tools",
+        ]
+        self.lbl_csk1 = ttk.Label(self.frm_custom_bg, text="Skill #1:")
+        self.lbl_csk1.grid(row=5, column=0, sticky="w")
+        self.cb_csk1 = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_sk1, values=all_skills_sorted, state="readonly", width=22)
+        self.cb_csk1.grid(row=5, column=1, sticky="w", padx=4, pady=1)
+        self.cb_csk1.bind("<<ComboboxSelected>>", lambda e: self.on_custom_bg_skills_change())
+
+        self.lbl_csk2 = ttk.Label(self.frm_custom_bg, text="Skill #2:")
+        self.lbl_csk2.grid(row=6, column=0, sticky="w")
+        self.cb_csk2 = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_sk2, values=all_skills_sorted, state="readonly", width=22)
+        self.cb_csk2.grid(row=6, column=1, sticky="w", padx=4, pady=1)
+        self.cb_csk2.bind("<<ComboboxSelected>>", lambda e: self.on_custom_bg_skills_change())
+
+        self.lbl_ctool = ttk.Label(self.frm_custom_bg, text="Tool Prof:")
+        self.lbl_ctool.grid(row=7, column=0, sticky="w")
+        self.cb_ctool = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_tool, values=tools_2024, state="readonly", width=22)
+        self.cb_ctool.grid(row=7, column=1, sticky="w", padx=4, pady=1)
+        self.cb_ctool.bind("<<ComboboxSelected>>", lambda e: self.refresh_reference_pane())
 
 
 
@@ -2576,7 +2608,7 @@ class PersonaSanctumApp(tk.Tk):
             f"=== {lbl}: {key} ===\n{format_reference_text(r, cmode)}\n"
 
 
-            for lbl, key in [("Species", sp), ("Background", bg)]
+            for lbl, key in [("Species", sp)] + ([] if bg == "Custom Background (2024 DMG)" else [("Background", bg)])
 
 
             for r in self.db.sb_cond
@@ -2588,6 +2620,9 @@ class PersonaSanctumApp(tk.Tk):
         ]
 
 
+        if bg == "Custom Background (2024 DMG)":
+            asi_str = f"{self.var_custom_asi1.get()} +1, {self.var_custom_asi2.get()} +1, {self.var_custom_asi3.get()} +1" if self.var_custom_asi_mode.get() == "+1 / +1 / +1" else f"{self.var_custom_asi1.get()} +2, {self.var_custom_asi2.get()} +1"
+            ref_parts.append(f"=== Background: Custom Background (2024 DMG) ===\nAbility Scores: {asi_str}\nFeat: {self.var_custom_feat.get() or 'None'}\nSkill Proficiencies: {self.var_custom_sk1.get()}, {self.var_custom_sk2.get()}\nTool Proficiency: {self.var_custom_tool.get()}\nEquipment: 50 GP\n")
         chosen_by_feat = {}
 
 
@@ -3016,9 +3051,20 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.refresh_reference_pane()
-
-
         self.refresh_final_scores()
+
+    def on_custom_bg_skills_change(self):
+        if self.var_bg.get() != "Custom Background (2024 DMG)":
+            return
+        all_sk = sorted(k.title() for k in SKILL_NAME_TO_CB)
+        s1 = self.var_custom_sk1.get()
+        if self.var_custom_sk2.get() == s1:
+            self.var_custom_sk2.set(next(x for x in all_sk if x != s1))
+        for sk in (self.var_custom_sk1.get(), self.var_custom_sk2.get()):
+            cb = SKILL_NAME_TO_CB.get(sk.lower())
+            if cb and cb in self.prof_vars:
+                self.prof_vars[cb].set(True)
+        self.refresh_reference_pane()
 
 
 
@@ -3272,7 +3318,8 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.lbl_skill_rules.configure(text=f"Choose {cmeta.get('skill_count', 2)} from: {', '.join(cmeta.get('skill_pool', [])) or 'Any'} | BG Skills: {', '.join(bmeta.get('skills', [])) or 'None'}")
+        bg_sk_txt = f"{self.var_custom_sk1.get()}, {self.var_custom_sk2.get()}" if self.var_bg.get() == "Custom Background (2024 DMG)" else (", ".join(bmeta.get("skills", [])) or "None")
+        self.lbl_skill_rules.configure(text=f"Choose {cmeta.get('skill_count', 2)} from: {', '.join(cmeta.get('skill_pool', [])) or 'Any'} | BG Skills: {bg_sk_txt}")
 
 
 
@@ -3360,11 +3407,12 @@ class PersonaSanctumApp(tk.Tk):
             self.frm_custom_bg.configure(text="Custom Background (2024 DMG)" if is_custom_bg else f"{bg_cur} — Ability Increases")
             self.frm_custom_bg.grid()
             if is_custom_bg:
-                self.lbl_custom_feat.grid()
-                self.cb_custom_feat.grid()
+                for w_bg in (self.lbl_custom_feat, self.cb_custom_feat, self.lbl_csk1, self.cb_csk1, self.lbl_csk2, self.cb_csk2, self.lbl_ctool, self.cb_ctool):
+                    w_bg.grid()
+                self.on_custom_bg_skills_change()
             else:
-                self.lbl_custom_feat.grid_remove()
-                self.cb_custom_feat.grid_remove()
+                for w_bg in (self.lbl_custom_feat, self.cb_custom_feat, self.lbl_csk1, self.cb_csk1, self.lbl_csk2, self.cb_csk2, self.lbl_ctool, self.cb_ctool):
+                    w_bg.grid_remove()
             for cb_a, v_a in ((self.cb_casi1, self.var_custom_asi1), (self.cb_casi2, self.var_custom_asi2), (self.cb_casi3, self.var_custom_asi3)):
                 cb_a.configure(values=allowed_abs)
                 if v_a.get() not in allowed_abs:
