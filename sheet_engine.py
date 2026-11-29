@@ -1766,7 +1766,9 @@ class PersonaDatabase:
         for b in self._load_wildshape_beasts():
             if b["is_elem"]:
                 if allow_elem:
-                    opts.append(f"{b['name']} [{b['source']}] (CR {b['cr_str']}, Elemental)")
+                    _lbl = f"{b['name']} (CR {b['cr_str']}, Elemental)"
+                    if _lbl not in opts:
+                        opts.append(_lbl)
                 continue
             if b["cr_val"] > max_cr:
                 continue
@@ -1774,7 +1776,9 @@ class PersonaDatabase:
                 continue
             if b["has_swim"] and not allow_swim:
                 continue
-            opts.append(f"{b['name']} [{b['source']}] (CR {b['cr_str']})")
+            _lbl = f"{b['name']} (CR {b['cr_str']})"
+            if _lbl not in opts:
+                opts.append(_lbl)
         return slots, opts
 
     def format_wildshape_statblock(self, form_label, cls_name, sub_name, level, druid_scores, druid_skills, pb, druid_hp=0):
@@ -1782,10 +1786,13 @@ class PersonaDatabase:
             return ""
         import re
         m_lbl = re.match(r"^(.+?)\s*\[([^\]]+)\]", form_label.strip())
-        if not m_lbl:
-            return ""
-        b_name, b_src = m_lbl.group(1).strip().lower(), m_lbl.group(2).strip().lower()
-        beast = next((b for b in self._load_wildshape_beasts() if b["name"].lower() == b_name and b["source"].lower() == b_src), None)
+        if m_lbl:
+            b_name, b_src = m_lbl.group(1).strip().lower(), m_lbl.group(2).strip().lower()
+            beast = next((b for b in self._load_wildshape_beasts() if b["name"].lower() == b_name and b["source"].lower() == b_src), None)
+        else:
+            b_name = re.sub(r"\s*\(CR\s+[^)]+\)$", "", form_label.strip(), flags=re.IGNORECASE).strip().lower()
+            matches = [b for b in self._load_wildshape_beasts() if b["name"].lower() == b_name]
+            beast = next((b for b in matches if b["source"] in ("XMM", "XPHB")), matches if matches else None)
         if not beast:
             return ""
         m = beast["raw"]
