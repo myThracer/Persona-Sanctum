@@ -1487,6 +1487,15 @@ class PersonaDatabase:
 
         self.spell_classes = _read_json(_engine_path("reference_data", "data", "generated", "gendata-spell-source-lookup.json"))
         self._ingest_homebrew_bundles(srcs)
+        self.sub_feat_owner = {}
+        for cname, cdata in self.class_json_data.items():
+            short_to_full = {sc.get("shortName", sc.get("name", "")).strip().lower(): sc.get("name", "").strip().lower() for sc in cdata.get("subclass", []) if sc.get("source") in srcs}
+            for scf in cdata.get("subclassFeature", []):
+                if scf.get("source") in srcs:
+                    sc_full = short_to_full.get(scf.get("subclassShortName", "").strip().lower(), scf.get("subclassShortName", "").strip().lower())
+                    fname = scf.get("name", "").strip().lower()
+                    if cname and fname and sc_full:
+                        self.sub_feat_owner[(cname.lower(), fname)] = sc_full
 
 
 
@@ -2143,39 +2152,26 @@ class PersonaDatabase:
 
 
     def get_auto_class_features(self, cls_name, sub_name, level):
-
-
         excluded = set()
-
-
         self.get_dynamic_class_choices(cls_name, sub_name, 20, ref_children=excluded)
-
-
-        return [
-
-
-            r for r in self.class_features
-
-
-            if r.get("Class", "").strip().lower() == cls_name.lower()
-
-
-            and int(float(r.get("Level", "99") or 99)) <= level
-
-
-            and r.get("Name", "").strip().lower() not in excluded
-
-
-            and (r.get("Type") == "classFeature" or (sub_name and sub_name.lower() in r.get("Name", "").lower()))
-
-
-        ]
-
-
-
-
-
-
+        cl, sl = cls_name.strip().lower(), (sub_name or "").strip().lower()
+        out = []
+        for r in self.class_features:
+            if r.get("Class", "").strip().lower() != cl:
+                continue
+            if int(float(r.get("Level", "99") or 99)) > level:
+                continue
+            fn = r.get("Name", "").strip()
+            fnl = fn.lower()
+            if fnl in excluded:
+                continue
+            if r.get("Type") == "classFeature":
+                out.append(r)
+            elif sl:
+                owner = r.get("Subclass", "").strip().lower() or self.sub_feat_owner.get((cl, fnl), "")
+                if owner == sl or sl in fnl:
+                    out.append(r)
+        return out
 
 
 def compute_sheet_fields(state, db: PersonaDatabase):
