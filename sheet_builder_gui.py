@@ -3318,9 +3318,7 @@ class PersonaSanctumApp(tk.Tk):
         if not allowed_abs and bg_cur and not is_custom_bg:
             bg_row = next((r for r in self.db.sb_cond if r.get("Type") == "background" and r.get("Name", "").strip().lower() == bg_cur.lower()), None)
             if bg_row:
-                m_ab = re.search(r"Ability Scores?:\s*([^
-
-]+)", bg_row.get("Original", ""), re.IGNORECASE)
+                m_ab = re.search(r"Ability Scores?:\s*([^\r\n]+)", bg_row.get("Original", ""), re.IGNORECASE)
                 if m_ab:
                     for tok in re.split(r"[,/]|(?:and)", m_ab.group(1), flags=re.IGNORECASE):
                         _collect_ab_tokens(tok.strip())
