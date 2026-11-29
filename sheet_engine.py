@@ -1487,6 +1487,40 @@ class PersonaDatabase:
 
         self.spell_classes = _read_json(_engine_path("reference_data", "data", "generated", "gendata-spell-source-lookup.json"))
         self._ingest_homebrew_bundles(srcs)
+        existing_cf = {(r.get("Class", "").strip().lower(), r.get("Subclass", "").strip().lower(), r.get("Name", "").strip().lower(), str(r.get("Level", ""))) for r in self.class_features}
+        for cname, cdata in self.class_json_data.items():
+            short_to_full = {sc.get("shortName", sc.get("name", "")).strip().lower(): sc.get("name", "").strip() for sc in cdata.get("subclass", []) if sc.get("source") in srcs}
+            scf_by_uid = {f"{x.get('name')}|{x.get('className')}|{x.get('classSource')}|{x.get('subclassShortName')}|{x.get('source')}|{x.get('level')}": x for x in cdata.get("subclassFeature", [])}
+            def _exp_cls_refs(entries):
+                out = []
+                for e in (entries or []):
+                    if isinstance(e, dict) and e.get("type") in ("refSubclassFeature", "refClassFeature"):
+                        ro = scf_by_uid.get(e.get("subclassFeature") or e.get("classFeature") or "")
+                        if ro: out.append({"type": "entries", "name": ro.get("name", ""), "entries": _exp_cls_refs(ro.get("entries", []))})
+                    elif isinstance(e, dict) and "entries" in e:
+                        ec = dict(e); ec["entries"] = _exp_cls_refs(e["entries"]); out.append(ec)
+                    else:
+                        out.append(e)
+                return out
+            for cf in cdata.get("classFeature", []):
+                if cf.get("source") in srcs:
+                    fn, lv = cf.get("name", "").strip(), str(cf.get("level", 1))
+                    key = (cname.lower(), "", fn.lower(), lv)
+                    if fn and key not in existing_cf:
+                        orig = flatten_entries(_exp_cls_refs(cf.get("entries", [])))
+                        if orig:
+                            self.class_features.append({"Class": cname, "Subclass": "", "Level": lv, "Name": fn, "Type": "classFeature", "Source": cf["source"], "Original": orig, "Condensed": _condense_hb(orig)})
+                            existing_cf.add(key)
+            for scf in cdata.get("subclassFeature", []):
+                if scf.get("source") in srcs:
+                    sc_full = short_to_full.get(scf.get("subclassShortName", "").strip().lower(), scf.get("subclassShortName", "").strip())
+                    fn, lv = scf.get("name", "").strip(), str(scf.get("level", 3))
+                    key = (cname.lower(), sc_full.lower(), fn.lower(), lv)
+                    if fn and sc_full and key not in existing_cf:
+                        orig = flatten_entries(_exp_cls_refs(scf.get("entries", [])))
+                        if orig:
+                            self.class_features.append({"Class": cname, "Subclass": sc_full, "Level": lv, "Name": fn, "Type": "subclassFeature", "Source": scf["source"], "Original": orig, "Condensed": _condense_hb(orig)})
+                            existing_cf.add(key)
         self.sub_feat_owner = {}
         for cname, cdata in self.class_json_data.items():
             short_to_full = {sc.get("shortName", sc.get("name", "")).strip().lower(): sc.get("name", "").strip().lower() for sc in cdata.get("subclass", []) if sc.get("source") in srcs}
