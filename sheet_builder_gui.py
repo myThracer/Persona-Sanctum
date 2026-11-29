@@ -1239,20 +1239,26 @@ class PersonaSanctumApp(tk.Tk):
         from sheet_engine import PARENT_DIR
         cfg_file = os.path.join(PARENT_DIR, "data_source.json")
         cfg = json.load(open(cfg_file, "r", encoding="utf-8")) if os.path.isfile(cfg_file) else {}
-        if cfg.get("auto_update_app") is False: return
+        if cfg.get("auto_update_app") is False:
+            return
         last_sha = cfg.get("app_sha", "")
-        self.lbl_app_sync.configure(text="Checking app...")
+        self.lbl_app_sync.configure(text="Checking app...", foreground="#555555")
         def _chk():
             try:
                 sha = app_updater.get_remote_sha()
-                if not last_sha and sha:
+                if sha and not last_sha:
                     cfg["app_sha"] = sha
                     json.dump(cfg, open(cfg_file, "w", encoding="utf-8"), indent=2)
-                msg = "App: Up to date" if (not sha or sha == cfg.get("app_sha")) else "App Update Available!"
-                fg = "#0b57d0" if "Available" in msg else "#555555"
-                self.after(0, lambda: self.lbl_app_sync.configure(text=msg, foreground=fg))
-            except Exception:
-                self.after(0, lambda: self.lbl_app_sync.configure(text="App: Up to date" if cfg.get("app_sha") else "", foreground="#555555"))
+                    last_known = sha
+                else:
+                    last_known = last_sha
+                if not sha or sha == last_known:
+                    self.after(0, lambda: self.lbl_app_sync.configure(text="App: Up to date", foreground="#555555"))
+                else:
+                    self.after(0, lambda: self.lbl_app_sync.configure(text="App Update Available!", foreground="#0b57d0"))
+            except Exception as ex:
+                fallback = "App: Up to date" if last_sha else f"App check failed: {ex}"
+                self.after(0, lambda m=fallback: self.lbl_app_sync.configure(text=m, foreground="#555555"))
         threading.Thread(target=_chk, daemon=True).start()
 
     def update_app(self):
