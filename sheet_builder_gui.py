@@ -2713,7 +2713,7 @@ class PersonaSanctumApp(tk.Tk):
                 l.grid(row=r_idx, column=0, sticky="w", pady=2, padx=(8, 8))
 
 
-                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=34)
+                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=32)
 
 
                 cb._is_subchoice = True
@@ -2738,7 +2738,7 @@ class PersonaSanctumApp(tk.Tk):
                     wl = ttk.Label(self.frm_dynamic_choices, text=f"  -> {wkey}:")
                     wl._is_subchoice = True
                     wl.grid(row=r_idx, column=0, sticky="w", pady=2, padx=(8, 8))
-                    wcb = ttk.Combobox(self.frm_dynamic_choices, textvariable=wv, values=[""] + ws_opts, state="readonly", width=34)
+                    wcb = ttk.Combobox(self.frm_dynamic_choices, textvariable=wv, values=[""] + ws_opts, state="readonly", width=32)
                     wcb._is_subchoice = True
                     wcb.grid(row=r_idx, column=1, sticky="w", pady=2)
                     wcb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
@@ -3432,7 +3432,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=36)
+                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=32)
 
 
 
