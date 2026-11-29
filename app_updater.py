@@ -1,4 +1,4 @@
-﻿import json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
+﻿import json, os, re, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
 from urllib.parse import urlunsplit
 
 OWNER = "myThracer"
@@ -13,13 +13,12 @@ def _opener():
     )
 
 def get_remote_sha():
-    api_url = urlunsplit(("https", "://github.com", f"/repos/{OWNER}/{REPO}/commits/{BRANCH}", "", ""))
-    req = urllib.request.Request(
-        api_url,
-        headers={"User-Agent": "PersonaSanctum", "Accept": "application/vnd.github+json"},
-    )
+    refs_url = urlunsplit(("https", "github.com", f"/{OWNER}/{REPO}.git/info/refs", "service=git-upload-pack", ""))
+    req = urllib.request.Request(refs_url, headers={"User-Agent": "git/2.40.0"})
     with _opener().open(req, timeout=10) as resp:
-        return json.loads(resp.read().decode("utf-8")).get("sha", "")
+        body = resp.read().decode("utf-8", errors="ignore")
+    m = re.search(rf"([0-9a-f]{{40}})\s+refs/heads/{re.escape(BRANCH)}\b", body)
+    return m.group(1) if m else ""
 
 def download_and_stage(parent_dir, on_done, on_err):
     def _worker():
@@ -34,7 +33,7 @@ def download_and_stage(parent_dir, on_done, on_err):
             with zipfile.ZipFile(zip_path, "r") as zf:
                 zf.extractall(extract_dir)
             sub_dirs = [os.path.join(extract_dir, d) for d in os.listdir(extract_dir) if os.path.isdir(os.path.join(extract_dir, d))]
-            src_root = sub_dirs[0] if sub_dirs else extract_dir
+            src_root = sub_dirs if sub_dirs else extract_dir
             try:
                 sha = get_remote_sha()
                 cfg_file = os.path.join(parent_dir, "data_source.json")
