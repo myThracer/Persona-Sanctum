@@ -33,7 +33,7 @@ def download_and_stage(parent_dir, on_done, on_err):
             with zipfile.ZipFile(zip_path, "r") as zf:
                 zf.extractall(extract_dir)
             sub_dirs = [os.path.join(extract_dir, d) for d in os.listdir(extract_dir) if os.path.isdir(os.path.join(extract_dir, d))]
-            src_root = sub_dirs if sub_dirs else extract_dir
+            src_root = sub_dirs[0] if sub_dirs else extract_dir
             try:
                 sha = get_remote_sha()
                 cfg_file = os.path.join(parent_dir, "data_source.json")
