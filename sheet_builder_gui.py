@@ -3127,6 +3127,8 @@ class PersonaSanctumApp(tk.Tk):
 
 
     def on_core_change(self, reset_choices=False):
+        if not hasattr(self, "cb_subclass"):
+            return
 
 
 
