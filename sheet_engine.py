@@ -1792,7 +1792,7 @@ class PersonaDatabase:
         else:
             b_name = re.sub(r"\s*\(CR\s+[^)]+\)$", "", form_label.strip(), flags=re.IGNORECASE).strip().lower()
             matches = [b for b in self._load_wildshape_beasts() if b["name"].lower() == b_name]
-            beast = next((b for b in matches if b["source"] in ("XMM", "XPHB")), matches if matches else None)
+            beast = next((b for b in matches if b["source"] in ("XMM", "XPHB")), matches[0] if matches else None)
         if not beast:
             return ""
         m = beast["raw"]
