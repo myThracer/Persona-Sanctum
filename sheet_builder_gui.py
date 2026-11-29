@@ -2657,72 +2657,60 @@ class PersonaSanctumApp(tk.Tk):
 
 
     def rebuild_class_subchoices(self):
-
-
         if not hasattr(self, "frm_dynamic_choices"):
-
-
             return
-
-
         prev = {k: v.get() for k, v in getattr(self, "class_subchoice_vars", {}).items()}
-
-
         for w in list(self.frm_dynamic_choices.winfo_children()):
-
-
             if getattr(w, "_is_subchoice", False):
-
-
                 w.destroy()
-
-
         self.class_subchoice_vars = {}
 
+        # Group existing parent widgets by their original grid row so generated subchoices insert directly below each parent
+        parent_rows = {}
+        for w in self.frm_dynamic_choices.winfo_children():
+            r = int(w.grid_info().get("row", 0))
+            parent_rows.setdefault(r, []).append(w)
 
-        r_idx = len(self.frm_dynamic_choices.winfo_children())
+        ordered_parents = sorted(parent_rows.items(), key=lambda x: x[0])
+        parent_items = list(self.dynamic_choice_vars.items())
+        cur_row = 0
+        for idx, (_, widgets) in enumerate(ordered_parents):
+            for w in widgets:
+                w.grid_configure(row=cur_row)
+            cur_row += 1
+            if idx < len(parent_items):
+                parent_lbl, pvar = parent_items[idx]
+                pval = pvar.get().strip()
+                for sub in self.db.get_class_subchoices(pval):
+                    fk = f"{parent_lbl}::{sub['key']}"
+                    opts = [""] + sub["options"]
+                    v = tk.StringVar(value=prev.get(fk, "") if prev.get(fk, "") in opts else "")
+                    self.class_subchoice_vars[fk] = v
+                    l = ttk.Label(self.frm_dynamic_choices, text=f"   -> {sub['label']}")
+                    l._is_subchoice = True
+                    l.grid(row=cur_row, column=0, sticky="w", pady=2, padx=(8, 8))
+                    cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=26)
+                    cb._is_subchoice = True
+                    cb.grid(row=cur_row, column=1, sticky="w", pady=2)
+                    cb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
+                    cur_row += 1
 
-
-        for parent_lbl, pvar in self.dynamic_choice_vars.items():
-
-
-            pval = pvar.get().strip()
-
-
-            for sub in self.db.get_class_subchoices(pval):
-
-
-                fk = f"{parent_lbl}::{sub['key']}"
-
-
-                opts = [""] + sub["options"]
-
-
-                v = tk.StringVar(value=prev.get(fk, "") if prev.get(fk, "") in opts else "")
-
-
-                self.class_subchoice_vars[fk] = v
-
-
-                l = ttk.Label(self.frm_dynamic_choices, text=f"   -> {sub['label']}")
-
-
-                l._is_subchoice = True
-
-
-                l.grid(row=r_idx, column=0, sticky="w", pady=2, padx=(8, 8))
-
-
-                cb = ttk.Combobox(self.frm_dynamic_choices, textvariable=v, values=opts, state="readonly", width=32)
-
-
-                cb._is_subchoice = True
-
-
-                cb.grid(row=r_idx, column=1, sticky="w", pady=2)
-
-
-                cb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
+        if hasattr(self.db, "get_wildshape_options") and not any(k.startswith("Wild Shape Form #") for k in self.class_subchoice_vars):
+            ws_slots, ws_opts = self.db.get_wildshape_options(self.var_class.get(), self.var_subclass.get(), self.var_level.get())
+            if ws_slots > 0 and ws_opts:
+                for wi in range(1, ws_slots + 1):
+                    wkey = f"Wild Shape Form #{wi}"
+                    wv = tk.StringVar(value=prev.get(wkey, ""))
+                    self.class_subchoice_vars[wkey] = wv
+                    wl = ttk.Label(self.frm_dynamic_choices, text=f"-> {wkey}:")
+                    wl._is_subchoice = True
+                    wl.grid(row=cur_row, column=0, sticky="w", pady=2, padx=(2, 4))
+                    wcb = ttk.Combobox(self.frm_dynamic_choices, textvariable=wv, values=[""] + ws_opts, state="readonly", width=30)
+                    wcb._is_subchoice = True
+                    wcb.grid(row=cur_row, column=1, sticky="w", pady=2)
+                    wcb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
+                    cur_row += 1
+        self.on_class_subchoice_changed())
 
 
                 r_idx += 1
@@ -3284,25 +3272,19 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        for w in self.frm_species_sub.winfo_children():
-
-
-
-
-
+        for w in getattr(self, "species_sub_widgets", []):
             w.destroy()
-
-
-
-
-
+        self.species_sub_widgets = []
         sp = re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get()).strip()
         if sp in SPECIES_SUBCHOICES:
             lbl_txt, opts = SPECIES_SUBCHOICES[sp]
-            ttk.Label(self.frm_species_sub, text=f"{lbl_txt}:").pack(side="left")
-            cb_sub = ttk.Combobox(self.frm_species_sub, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=22)
-            cb_sub.pack(side="left", padx=6)
+            col1_parent = self.cb_species.master
+            lbl_s = ttk.Label(col1_parent, text=f"{lbl_txt}:")
+            lbl_s.grid(row=3, column=0, sticky="w", pady=3)
+            cb_sub = ttk.Combobox(col1_parent, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=24)
+            cb_sub.grid(row=3, column=1, sticky="w", pady=3)
             cb_sub.bind("<<ComboboxSelected>>", lambda e: self.refresh_reference_pane())
+            self.species_sub_widgets = [lbl_s, cb_sub]
 
 
 

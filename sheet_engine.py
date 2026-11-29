@@ -1957,7 +1957,7 @@ class PersonaDatabase:
             c0 = [s for s in self.get_spells_for_class("Cleric", 0) if str(self.spell_lookup.get(s, {}).get("Level", "")) == "0"]
 
 
-            return [{"key": "thaum_cantrip", "label": "Thaumaturge Bonus Cantrip:", "kind": "spell", "options": c0}]
+            return [{"key": "thaum_cantrip", "label": "Bonus Cantrip:", "kind": "spell", "options": c0}]
 
 
         if ck == "magician":
@@ -1966,7 +1966,7 @@ class PersonaDatabase:
             c0 = [s for s in self.get_spells_for_class("Druid", 0) if str(self.spell_lookup.get(s, {}).get("Level", "")) == "0"]
 
 
-            return [{"key": "mag_cantrip", "label": "Magician Bonus Cantrip:", "kind": "spell", "options": c0}]
+            return [{"key": "mag_cantrip", "label": "Bonus Cantrip:", "kind": "spell", "options": c0}]
 
 
         if ck == "scholar":
