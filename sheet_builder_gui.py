@@ -1358,25 +1358,10 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        left = ttk.Frame(self.tabs[1], padding=8)
-
-
-
-
-
+        left = ttk.Frame(self.tabs[1], padding=(4, 6))
         left.pack(side="left", fill="both", expand=True)
-
-
-
-
-
-        right = ttk.LabelFrame(self.tabs[1], text="Species, Background, Class & Choice Reference", padding=8)
-
-
-
-
-
-        right.pack(side="right", fill="both", expand=True, padx=6, pady=6)
+        right = ttk.LabelFrame(self.tabs[1], text="Species, Background, Class & Choice Reference", padding=6)
+        right.pack(side="right", fill="both", expand=True, padx=(2, 6), pady=6)
 
 
 
@@ -1412,25 +1397,10 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        col1 = ttk.LabelFrame(top_cols, text="Identity, Species & Background", padding=8)
-
-
-
-
-
-        col1.pack(side="left", fill="both", expand=True, padx=(0, 4))
-
-
-
-
-
-        col2 = ttk.LabelFrame(top_cols, text="Class & Subclass", padding=8)
-
-
-
-
-
-        col2.pack(side="left", fill="both", expand=True, padx=(4, 0))
+        col1 = ttk.LabelFrame(top_cols, text="Identity, Species & Background", padding=5)
+        col1.pack(side="left", fill="both", expand=True, padx=(0, 2))
+        col2 = ttk.LabelFrame(top_cols, text="Class & Subclass", padding=5)
+        col2.pack(side="left", fill="both", expand=True, padx=(2, 0))
 
 
 
@@ -3344,7 +3314,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-            ttk.Label(self.frm_species_sub, text=f"{sp} {lbl_txt}:").pack(side="left")
+            ttk.Label(self.frm_species_sub, text=f"{lbl_txt}:").pack(side="left")
 
 
 
