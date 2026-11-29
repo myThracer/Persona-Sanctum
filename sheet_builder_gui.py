@@ -2665,7 +2665,6 @@ class PersonaSanctumApp(tk.Tk):
                 w.destroy()
         self.class_subchoice_vars = {}
 
-        # Group existing parent widgets by their original grid row so generated subchoices insert directly below each parent
         parent_rows = {}
         for w in self.frm_dynamic_choices.winfo_children():
             r = int(w.grid_info().get("row", 0))
@@ -2711,30 +2710,6 @@ class PersonaSanctumApp(tk.Tk):
                     wcb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
                     cur_row += 1
         self.on_class_subchoice_changed()
-
-
-                r_idx += 1
-
-
-        if hasattr(self.db, "get_wildshape_options") and not any(k.startswith("Wild Shape Form #") for k in self.class_subchoice_vars):
-            ws_slots, ws_opts = self.db.get_wildshape_options(self.var_class.get(), self.var_subclass.get(), self.var_level.get())
-            if ws_slots > 0 and ws_opts:
-                for wi in range(1, ws_slots + 1):
-                    wkey = f"Wild Shape Form #{wi}"
-                    wv = tk.StringVar(value=prev.get(wkey, ""))
-                    self.class_subchoice_vars[wkey] = wv
-                    wl = ttk.Label(self.frm_dynamic_choices, text=f"  -> {wkey}:")
-                    wl._is_subchoice = True
-                    wl.grid(row=r_idx, column=0, sticky="w", pady=2, padx=(8, 8))
-                    wcb = ttk.Combobox(self.frm_dynamic_choices, textvariable=wv, values=[""] + ws_opts, state="readonly", width=32)
-                    wcb._is_subchoice = True
-                    wcb.grid(row=r_idx, column=1, sticky="w", pady=2)
-                    wcb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
-                    r_idx += 1
-        self.on_class_subchoice_changed()
-
-
-
 
 
     def on_class_subchoice_changed(self):
