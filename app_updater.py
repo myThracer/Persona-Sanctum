@@ -4,7 +4,7 @@ from urllib.parse import urlunsplit
 OWNER, REPO = "myThracer", "Persona-Sanctum"
 
 def _opener():
-    return urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
 
 def get_remote_sha():
     api_u = urlunsplit(("https", "://github.com", f"/repos/{OWNER}/{REPO}/commits/main", "", ""))

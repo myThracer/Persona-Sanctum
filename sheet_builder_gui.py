@@ -1047,14 +1047,14 @@ class PersonaSanctumApp(tk.Tk):
                                 ctx = ssl._create_unverified_context()
                                 api_u = urlunsplit(("https", "api.github.com", f"/repos/{owner}/{repo}/commits/main", "", ""))
                                 req = urllib.request.Request(api_u, headers={"User-Agent": "PersonaSanctum", "Accept": "application/vnd.github+json"})
-                                with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+                                with urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ctx)).open(req, timeout=8) as resp:
                                     resolved_sha = json.loads(resp.read().decode("utf-8")).get("sha", "")
                             except Exception:
                                 pass
                     tmp_extract = tempfile.mkdtemp(prefix="ps_data_")
                     local_pick = os.path.join(tmp_extract, "remote_data.zip")
                     def _dl_stream(u, dst):
-                        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
+                        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
                         d_req = urllib.request.Request(u, headers={"User-Agent": "PersonaSanctum"})
                         with opener.open(d_req, timeout=30) as d_resp, open(dst, "wb") as d_out:
                             shutil.copyfileobj(d_resp, d_out)
@@ -1149,7 +1149,7 @@ class PersonaSanctumApp(tk.Tk):
                     owner, repo = m_gh
                     api_u = urlunsplit(("https", "api.github.com", f"/repos/{owner}/{repo}/commits/main", "", ""))
                     req = urllib.request.Request(api_u, headers={"User-Agent": "PersonaSanctum", "Accept": "application/vnd.github+json"})
-                    with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+                    with urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ctx)).open(req, timeout=10) as resp:
                         remote_sha = json.loads(resp.read().decode("utf-8")).get("sha", "")
                     if remote_sha and remote_sha == last_sha:
                         self.after(0, lambda: self.lbl_data_sync.configure(text="Data: Up to date") if hasattr(self, "lbl_data_sync") else None); return
@@ -1346,7 +1346,7 @@ class PersonaSanctumApp(tk.Tk):
         from pathlib import Path
         from sheet_engine import PARENT_DIR
         hb_dir = Path(SCRIPT_DIR) / "user_data" / "homebrew"; hb_dir.mkdir(parents=True, exist_ok=True)
-        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
         for raw_u in (cfg.get("homebrew_urls") or ["https://githubusercontent.com"]):
             u = raw_u.strip().split("?")[0]
             try:
