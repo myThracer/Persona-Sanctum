@@ -3608,26 +3608,18 @@ class PersonaSanctumApp(tk.Tk):
 
 
     def on_pool_assign(self, changed_ab):
-
-
         picked = self.assign_vars[changed_ab].get()
-
-
         if picked:
-
-
             for ab in ABILITY_INDEX:
-
-
                 if ab != changed_ab and self.assign_vars[ab].get() == picked:
-
-
                     self.assign_vars[ab].set("")
-
-
             self.score_vars[changed_ab].set(int(picked.split(": ", 1).pop(-1)))
-
-
+        labels = [f"#{i+1}: {v}" for i, v in enumerate(self.rolled_pool)]
+        taken = {self.assign_vars[ab].get() for ab in ABILITY_INDEX if self.assign_vars[ab].get()}
+        for ab in ABILITY_INDEX:
+            cur = self.assign_vars[ab].get()
+            avail = [""] + [lbl for lbl in labels if lbl not in taken or lbl == cur]
+            self.assign_combos[ab].configure(values=avail)
         self.refresh_final_scores()
 
 
