@@ -2710,7 +2710,7 @@ class PersonaSanctumApp(tk.Tk):
                     wcb.grid(row=cur_row, column=1, sticky="w", pady=2)
                     wcb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
                     cur_row += 1
-        self.on_class_subchoice_changed())
+        self.on_class_subchoice_changed()
 
 
                 r_idx += 1
