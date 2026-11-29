@@ -1,3 +1,4 @@
+import ssl
 ﻿import json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
 from urllib.parse import urlunsplit
 

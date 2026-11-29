@@ -1345,7 +1345,7 @@ class PersonaSanctumApp(tk.Tk):
         import shutil, ssl, urllib.parse, urllib.request
         from pathlib import Path
         from sheet_engine import PARENT_DIR
-        hb_dir = Path(SCRIPT_DIR) / "user_data" / "homebrew"; hb_dir.mkdir(parents=True, exist_ok=True)
+        hb_dir = Path(PARENT_DIR) / "user_data" / "homebrew"; hb_dir.mkdir(parents=True, exist_ok=True)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
         for raw_u in (cfg.get("homebrew_urls") or ["https://githubusercontent.com"]):
             u = raw_u.strip().split("?")[0]
