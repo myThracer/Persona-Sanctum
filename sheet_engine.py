@@ -1219,7 +1219,7 @@ class PersonaDatabase:
 
 
 
-                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": skills, "start_eq": eq_list}
+                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": skills, "start_eq": eq_list, "abilities": b.get("ability", [])}
 
 
 

@@ -1553,25 +1553,11 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        ttk.Label(self.frm_custom_bg, text="Origin Feat:").grid(row=0, column=0, sticky="w")
-
-
-
-
-
-        cb_cf = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_feat, values=origin_names, state="readonly", width=22)
-
-
-
-
-
-        cb_cf.grid(row=0, column=1, sticky="w", padx=4)
-
-
-
-
-
-        cb_cf.bind("<<ComboboxSelected>>", lambda e: self.sync_origin_feat())
+        self.lbl_custom_feat = ttk.Label(self.frm_custom_bg, text="Origin Feat:")
+        self.lbl_custom_feat.grid(row=0, column=0, sticky="w")
+        self.cb_custom_feat = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_feat, values=origin_names, state="readonly", width=22)
+        self.cb_custom_feat.grid(row=0, column=1, sticky="w", padx=4)
+        self.cb_custom_feat.bind("<<ComboboxSelected>>", lambda e: self.sync_origin_feat())
 
 
 
@@ -3368,7 +3354,7 @@ class PersonaSanctumApp(tk.Tk):
                     full_k = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}.get(k.lower(), k.title())
                     if full_k in ABILITY_INDEX and full_k not in allowed_abs:
                         allowed_abs.append(full_k)
-        if not allowed_abs:
+        if is_custom_bg:
             allowed_abs = list(ABILITY_INDEX)
         if is_custom_bg or allowed_abs:
             self.frm_custom_bg.configure(text="Custom Background (2024 DMG)" if is_custom_bg else f"{bg_cur} — Ability Increases")
