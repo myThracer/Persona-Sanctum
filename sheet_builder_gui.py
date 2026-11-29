@@ -3358,7 +3358,34 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.frm_custom_bg.grid() if self.var_bg.get() == "Custom Background (2024 DMG)" else self.frm_custom_bg.grid_remove()
+        bg_cur = self.var_bg.get()
+        is_custom_bg = (bg_cur == "Custom Background (2024 DMG)")
+        bg_abs_raw = self.db.bg_meta.get(bg_cur, {}).get("abilities", [])
+        allowed_abs = []
+        for entry in (bg_abs_raw or []):
+            if isinstance(entry, dict):
+                for k in entry.get("choose", {}).get("from", []) + list(entry.keys()):
+                    full_k = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}.get(k.lower(), k.title())
+                    if full_k in ABILITY_INDEX and full_k not in allowed_abs:
+                        allowed_abs.append(full_k)
+        if not allowed_abs:
+            allowed_abs = list(ABILITY_INDEX)
+        if is_custom_bg or allowed_abs:
+            self.frm_custom_bg.configure(text="Custom Background (2024 DMG)" if is_custom_bg else f"{bg_cur} — Ability Increases")
+            self.frm_custom_bg.grid()
+            if is_custom_bg:
+                self.lbl_custom_feat.grid()
+                self.cb_custom_feat.grid()
+            else:
+                self.lbl_custom_feat.grid_remove()
+                self.cb_custom_feat.grid_remove()
+            for cb_a, v_a in ((self.cb_casi1, self.var_custom_asi1), (self.cb_casi2, self.var_custom_asi2), (self.cb_casi3, self.var_custom_asi3)):
+                cb_a.configure(values=allowed_abs)
+                if v_a.get() not in allowed_abs:
+                    v_a.set(allowed_abs[0])
+            self.on_custom_asi_change()
+        else:
+            self.frm_custom_bg.grid_remove()
 
 
 

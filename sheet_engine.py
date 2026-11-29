@@ -512,24 +512,29 @@ def _read_json(path):
 
 
 def strip_5etools(text):
-
-
-
-
-
     if not isinstance(text, str):
-
-
-
-
-
         return ""
-
-
-
-
-
-    return re.sub(r"\{@[a-zA-Z]+\s+([^|}]+)(?:\|[^}]*)?\}", r"\1", text)
+    ab_map = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}
+    text = re.sub(r"\{@actSave\s+([a-zA-Z]+)\}", lambda m: f"{ab_map.get(m.group(1).lower(), m.group(1).title())} Saving Throw", text)
+    text = re.sub(r"\{@actSaveFail(?:\s+\d+)?\}", "Failure:", text)
+    text = re.sub(r"\{@actSaveSuccess(?:\s+\d+)?\}", "Success:", text)
+    text = re.sub(r"\{@actSaveSuccessOrFail\}", "Failure or Success:", text)
+    text = re.sub(r"\{@actTrigger\}", "Trigger:", text)
+    text = re.sub(r"\{@actResponse(?:\s+d)?\}", "Response:", text)
+    def _atkr(m):
+        parts = [p.strip().lower() for p in m.group(1).split(",")]
+        has_m, has_r = "m" in parts, "r" in parts
+        kind = "Melee or Ranged" if (has_m and has_r) else ("Melee" if has_m else ("Ranged" if has_r else ""))
+        src = "Spell" if "s" in parts else "Weapon"
+        return f"{kind} {src} Attack Roll:".strip()
+    text = re.sub(r"\{@atkr\s+([^}]+)\}", _atkr, text)
+    text = re.sub(r"\{@atk\s+([^}]+)\}", _atkr, text)
+    text = re.sub(r"\{@h\}", "Hit: ", text)
+    text = re.sub(r"\{@dc\s+([^|}]+)(?:\|[^}]*)?\}", r"DC \1", text)
+    text = re.sub(r"\{@hit\s+([+-]?\d+)\}", lambda m: m.group(1) if m.group(1).startswith(("+", "-")) else f"+{m.group(1)}", text)
+    text = re.sub(r"\{@[a-zA-Z]+\s+([^|}]+)(?:\|[^}]*)?\}", r"\1", text)
+    text = re.sub(r"\{@[a-zA-Z]+\}", "", text)
+    return text
 
 
 
