@@ -398,10 +398,21 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.books_2014, self.books_2024 = get_available_books()
+        _raw_2014, _raw_2024 = get_available_books()
+        def _is_ub(b):
+            sid = (b.get("id") or "").upper()
+            nm = (b.get("name") or "").lower()
+            return bool(b.get("is_homebrew") or sid in {"LFL", "WOW", "GGR", "MOT", "SCC", "AAG", "BAM"} or sid.startswith("PS-") or any(k in nm for k in ("lorwyn", "warcraft", "universes beyond", "ravnica", "theros", "strixhaven", "spelljammer")))
+        self.books_ub_2024 = [b for b in _raw_2024 if _is_ub(b)]
+        self.books_ub_2014 = [b for b in _raw_2014 if _is_ub(b)]
+        self.books_ub = self.books_ub_2024 + self.books_ub_2014
+        self.books_2014 = [b for b in _raw_2014 if not _is_ub(b)]
+        self.books_2024 = [b for b in _raw_2024 if not _is_ub(b)]
         self.source_vars = {b["id"]: tk.BooleanVar(value=False) for b in self.books_2014}
-        for b in self.books_2024: self.source_vars[b["id"]] = tk.BooleanVar(value=(b["id"] in DEFAULT_2024_SOURCES or (b.get("is_homebrew", False) and b["id"] != "WoW")))
+        for b in self.books_2024: self.source_vars[b["id"]] = tk.BooleanVar(value=(b["id"] in DEFAULT_2024_SOURCES))
+        for b in self.books_ub: self.source_vars[b["id"]] = tk.BooleanVar(value=False)
         self.var_all_2014, self.var_all_2024 = tk.BooleanVar(value=False), tk.BooleanVar(value=True)
+        self.var_all_ub_2024, self.var_all_ub_2014 = tk.BooleanVar(value=False), tk.BooleanVar(value=False)
         self.db = PersonaDatabase(self._active_sources())
 
 
@@ -1314,14 +1325,17 @@ class PersonaSanctumApp(tk.Tk):
 
     def _active_sources(self): return {sid for sid, v in self.source_vars.items() if v.get()}
     def _on_toggle_all_edition(self, ed):
-        val = self.var_all_2014.get() if ed == "2014" else self.var_all_2024.get()
-        for b in (self.books_2014 if ed == "2014" else self.books_2024): self.source_vars[b["id"]].set(val)
+        mp = {"2014": (self.var_all_2014, self.books_2014), "2024": (self.var_all_2024, self.books_2024), "ub24": (self.var_all_ub_2024, self.books_ub_2024), "ub14": (self.var_all_ub_2014, self.books_ub_2014)}
+        all_v, blist = mp[ed]
+        for b in blist: self.source_vars[b["id"]].set(all_v.get())
         self._on_sources_changed()
     def _on_sources_changed(self):
         if self.books_2014: self.var_all_2014.set(all(self.source_vars[b["id"]].get() for b in self.books_2014))
         if self.books_2024: self.var_all_2024.set(all(self.source_vars[b["id"]].get() for b in self.books_2024))
+        if self.books_ub_2024: self.var_all_ub_2024.set(all(self.source_vars[b["id"]].get() for b in self.books_ub_2024))
+        if self.books_ub_2014: self.var_all_ub_2014.set(all(self.source_vars[b["id"]].get() for b in self.books_ub_2014))
         active = self._active_sources()
-        if hasattr(self, "lbl_src_summary"): self.lbl_src_summary.configure(text=f"Active Sources: {len(active)} ({sum(1 for b in self.books_2014 if self.source_vars[b['id']].get())} 5.0e/2014, {sum(1 for b in self.books_2024 if self.source_vars[b['id']].get())} 5.5e/2024) — Newest printing supersedes older reprints.")
+        if hasattr(self, "lbl_src_summary"): self.lbl_src_summary.configure(text=f"Active Sources: {len(active)} ({sum(1 for b in self.books_2014 if self.source_vars[b['id']].get())} 5.0e/2014, {sum(1 for b in self.books_2024 if self.source_vars[b['id']].get())} 5.5e/2024, {sum(1 for b in self.books_ub if self.source_vars[b['id']].get())} Universes Beyond/HB) — Newest printing supersedes older reprints.")
         self.db = PersonaDatabase(active)
         if hasattr(self, "cb_species"): self.cb_species.configure(values=self.db.species_list)
         if hasattr(self, "cb_bg"): self.cb_bg.configure(values=["Custom Background (2024 DMG)"] + self.db.backgrounds_list)
@@ -1335,8 +1349,11 @@ class PersonaSanctumApp(tk.Tk):
         root = ttk.Frame(self.tabs[0], padding=10); root.pack(fill="both", expand=True)
         self.lbl_src_summary = ttk.Label(root, text="", font=("Segoe UI", 9, "bold")); self.lbl_src_summary.pack(anchor="w", pady=(0, 8))
         panes = ttk.Frame(root); panes.pack(fill="both", expand=True)
-        for title, all_v, ed_k, blist in [("5.0e / 2014 Sources", self.var_all_2014, "2014", self.books_2014), ("5.5e / 2024 Sources", self.var_all_2024, "2024", self.books_2024)]:
-            box = ttk.LabelFrame(panes, text=title, padding=8); box.pack(side="left", fill="both", expand=True, padx=6)
+        ub_col = ttk.Frame(panes)
+        specs = [(panes, "5.0e / 2014 Sources", self.var_all_2014, "2014", self.books_2014, {"side": "left", "fill": "both", "expand": True, "padx": 6}), (panes, "5.5e / 2024 Sources", self.var_all_2024, "2024", self.books_2024, {"side": "left", "fill": "both", "expand": True, "padx": 6}), (ub_col, "Universes Beyond & HB (5.5e / 2024)", self.var_all_ub_2024, "ub24", self.books_ub_2024, {"side": "top", "fill": "both", "expand": True, "pady": (0, 4)}), (ub_col, "Universes Beyond & HB (5.0e / 2014)", self.var_all_ub_2014, "ub14", self.books_ub_2014, {"side": "top", "fill": "both", "expand": True, "pady": (4, 0)})]
+        for parent, title, all_v, ed_k, blist, pk in specs:
+            if parent is ub_col and not ub_col.winfo_ismapped(): ub_col.pack(side="left", fill="both", expand=True, padx=6)
+            box = ttk.LabelFrame(parent, text=title, padding=8); box.pack(**pk)
             ttk.Checkbutton(box, text=f"Select All {title} ({len(blist)})", variable=all_v, command=lambda e=ed_k: self._on_toggle_all_edition(e)).pack(anchor="w", pady=(0, 4))
             ttk.Separator(box, orient="horizontal").pack(fill="x", pady=4)
             cv = tk.Canvas(box, highlightthickness=0); sb = ttk.Scrollbar(box, orient="vertical", command=cv.yview)
@@ -1344,6 +1361,7 @@ class PersonaSanctumApp(tk.Tk):
             cv.create_window((0, 0), window=inner, anchor="nw"); cv.configure(yscrollcommand=sb.set)
             cv.pack(side="left", fill="both", expand=True); sb.pack(side="right", fill="y")
             if ed_k == "2024": self._inner_2024 = inner
+            if ed_k == "ub24": self._inner_ub = inner
             for b in blist:
                 yr = b["published"][:4] if b["published"] else ""
                 ttk.Checkbutton(inner, text=f"[{b.get('abbr') or b['id']}] {b['name']}" + (f" ({yr})" if yr and yr not in b["name"] else ""), variable=self.source_vars[b["id"]], command=self._on_sources_changed).pack(anchor="w", pady=2)
