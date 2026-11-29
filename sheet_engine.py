@@ -1707,7 +1707,7 @@ class PersonaDatabase:
                 if not isinstance(m, dict) or m.get("_copy"):
                     continue
                 src = (m.get("source") or "").strip()
-                if self.active_sources and src not in self.active_sources:
+                if ALLOWED_SOURCES and src not in ALLOWED_SOURCES:
                     continue
                 mtype = m.get("type")
                 t_str = (mtype.get("type") if isinstance(mtype, dict) else str(mtype or "")).lower()
