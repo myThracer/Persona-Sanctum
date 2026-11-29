@@ -890,6 +890,16 @@ def get_available_books():
             if sid and sid not in seen:
                 seen.add(sid); ver = str(s.get("version") or "")
                 (b24 if (ed == "one" or ver >= "2024-09-17") else b14).append({"id": sid, "abbr": (s.get("abbreviation") or sid).strip(), "name": (s.get("full") or sid).strip(), "published": ver, "is_homebrew": True})
+    ALLOW_2014 = {
+        "PHB", "XGE", "TCE", "MPMM", "FTD", "BGG", "BMT",
+        "SCAG", "ERLW", "EGW", "GGR", "MOT", "VRGR", "SCC",
+        "AAG", "SatO", "DSotDQ", "AI", "WBtW", "LR", "OGA", "AWM"
+    }
+    ALLOW_2024 = {
+        "XPHB", "FRHoF", "EFA", "AU", "DnDBeyondDrops", "ABH", "LFL", "RHW"
+    }
+    b14 = [b for b in b14 if b["id"] in ALLOW_2014]
+    b24 = [b for b in b24 if b["id"] in ALLOW_2024]
     return sorted(b14, key=lambda x: x["name"].lower()), sorted(b24, key=lambda x: x["name"].lower())
 
 class PersonaDatabase:
