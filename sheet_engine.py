@@ -1547,7 +1547,7 @@ class PersonaDatabase:
                     self.feats_by_tier[tier].append(row); self.feat_lookup[ft["name"]] = row; self.feat_json_by_name[ft["name"]] = ft
             for sp in hb.get("spell", []):
                 if sp.get("source") in srcs:
-                    sn, orig, t0 = sp["name"].strip(), flatten_entries(sp.get("entries",[])), (sp.get("time") or [{}])
+                    t0 = next(iter(sp.get("time") or []), {})
                     self.spell_lookup[sn] = {"Name":sn,"Level":str(sp.get("level",0)),"School":SCHOOL.get(sp.get("school",""),""),"Cast_Time":f"{t0.get('number',1)} {str(t0.get('unit','action')).title()}","Range":"","Source":sp["source"],"Original":orig,"Condensed":orig,"Spell_Notes_2Line":orig[:95]}
                     cnames = [c.get("name") for c in (sp.get("classes",{}).get("fromClassList",[])+sp.get("classes",{}).get("fromClassListVariant",[])) if isinstance(c,dict) and c.get("name")]
                     if cnames: self.spell_classes.setdefault(sp["source"].lower(),{}).setdefault(sn.lower(),{}).setdefault("class",{})["XPHB"] = {cn:True for cn in cnames}
