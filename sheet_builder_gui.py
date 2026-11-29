@@ -1901,7 +1901,7 @@ class PersonaSanctumApp(tk.Tk):
             r, c = divmod(idx, 4)
 
 
-            chk = ttk.Checkbutton(sk_frame, text=SKILL_LABELS[sk_key], variable=self.prof_vars[cb_name])
+            chk = ttk.Checkbutton(sk_frame, text=SKILL_LABELS[sk_key], variable=self.prof_vars[cb_name], command=self.refresh_reference_pane)
 
 
             if cb_name in SAVE_CBS:
@@ -2549,6 +2549,7 @@ class PersonaSanctumApp(tk.Tk):
         lvl = int(self.var_level.get())
         pb = 2 + (lvl - 1) // 4
         bg_bonuses = self._custom_bg_asi_bonuses() if hasattr(self, "_custom_bg_asi_bonuses") else {}
+        ft_bonuses = self._feat_asi_bonuses() if hasattr(self, "_feat_asi_bonuses") else {}
         full_map = {
             "STR": "Strength", "DEX": "Dexterity", "CON": "Constitution",
             "INT": "Intelligence", "WIS": "Wisdom", "CHA": "Charisma"
@@ -2559,7 +2560,7 @@ class PersonaSanctumApp(tk.Tk):
                 base_val = int(float(self.score_vars[full_ab].get()))
             except Exception:
                 base_val = 10
-            d_scores[short_ab] = min(20, base_val + int(bg_bonuses.get(full_ab, 0)))
+            d_scores[short_ab] = min(20, base_val + int(bg_bonuses.get(full_ab, 0)) + int(ft_bonuses.get(full_ab, 0)))
         d_skills = {k.lower() for k, v in getattr(self, "prof_vars", {}).items() if v.get()}
         out = []
         for fk, fvar in getattr(self, "class_subchoice_vars", {}).items():
@@ -2973,6 +2974,8 @@ class PersonaSanctumApp(tk.Tk):
 
 
             self.final_score_lbls[ab].configure(text=f"Final: {final} ({mstr}){bstr}", foreground="#0b57d0" if bonus else "")
+        if hasattr(self, "refresh_reference_pane"):
+            self.refresh_reference_pane()
 
 
 
