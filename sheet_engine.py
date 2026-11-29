@@ -1231,7 +1231,7 @@ class PersonaDatabase:
 
 
 
-        self.feat_lookup, self.feat_json_by_name = {}, {}
+        self.feat_lookup, self.feat_json_by_name, self.repeatable_feats = {}, {}, set()
 
 
 
@@ -1277,6 +1277,8 @@ class PersonaDatabase:
 
 
                 self.feat_json_by_name[ft["name"]] = ft
+                if ft.get("repeatable"):
+                    self.repeatable_feats.add(ft["name"])
 
 
 

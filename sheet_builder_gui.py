@@ -3069,9 +3069,8 @@ class PersonaSanctumApp(tk.Tk):
                 self.feat_choice_vars["Origin Feat::spell_list"] = tk.StringVar(value=pre_sl)
 
 
+        self._refresh_feat_dropdowns()
         self.show_feat_desc(self.feat_vars["Origin Feat"].get())
-
-
         self.rebuild_feat_choices()
 
 
@@ -3278,7 +3277,7 @@ class PersonaSanctumApp(tk.Tk):
             lbl_s.grid(row=3, column=0, sticky="w", pady=3)
             cb_sub = ttk.Combobox(col1_parent, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=24)
             cb_sub.grid(row=3, column=1, sticky="w", pady=3)
-            cb_sub.bind("<<ComboboxSelected>>", lambda e: self.refresh_reference_pane())
+            cb_sub.bind("<<ComboboxSelected>>", lambda e: (self._refresh_feat_dropdowns(), self.refresh_reference_pane()))
             self.species_sub_widgets = [lbl_s, cb_sub]
 
 
@@ -3698,12 +3697,31 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+    def _refresh_feat_dropdowns(self):
+        if not hasattr(self, "feat_combos"):
+            return
+        rep = getattr(self.db, "repeatable_feats", set())
+        chosen = {v.get().strip() for v in self.feat_vars.values() if v.get().strip()}
+        if self.var_bg.get() == "Custom Background (2024 DMG)" and self.var_custom_feat.get().strip():
+            chosen.add(self.var_custom_feat.get().strip())
+        if re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get()).strip() == "Human" and self.var_species_sub.get().strip():
+            chosen.add(self.var_species_sub.get().strip())
+        for t, cb in self.feat_combos.items():
+            cur = self.feat_vars[t].get().strip()
+            all_names = sorted(r["Name"] for r in self.db.feats_by_tier[t])
+            avail = [""] + [fn for fn in all_names if fn == cur or fn in rep or fn not in chosen]
+            cb.configure(values=avail)
+            cb._full_values = avail
+        if hasattr(self, "cb_custom_feat"):
+            cur_cf = self.var_custom_feat.get().strip()
+            orig_names = sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"])
+            avail_cf = [fn for fn in orig_names if fn == cur_cf or fn in rep or fn not in chosen]
+            self.cb_custom_feat.configure(values=avail_cf)
+            self.cb_custom_feat._full_values = avail_cf
+
     def on_feat_selected(self, tier):
-
-
+        self._refresh_feat_dropdowns()
         self.show_feat_desc(self.feat_vars[tier].get())
-
-
         self.rebuild_feat_choices()
 
 
