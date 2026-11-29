@@ -1305,7 +1305,7 @@ class PersonaDatabase:
                     continue
 
 
-                t = str(it.get("type", "")).split("|")[0].pop(0)
+                t = str(it.get("type", "")).split("|")[0]
 
 
                 is_magic = bool(it.get("rarity") and it.get("rarity") not in ("none", "unknown")) or bool(it.get("wondrous"))
