@@ -1,4 +1,5 @@
 import json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
+from urllib.parse import urlunsplit
 
 OWNER = "myThracer"
 REPO = "Persona-Sanctum"
@@ -12,7 +13,7 @@ def _opener():
     )
 
 def get_remote_sha():
-    api_url = f"https://github.com{OWNER}/{REPO}/commits/{BRANCH}"
+    api_url = urlunsplit(("https", "://github.com", f"/repos/{OWNER}/{REPO}/commits/{BRANCH}", "", ""))
     req = urllib.request.Request(
         api_url,
         headers={"User-Agent": "PersonaSanctum", "Accept": "application/vnd.github+json"},
@@ -25,7 +26,7 @@ def download_and_stage(parent_dir, on_done, on_err):
         tmp_dir = tempfile.mkdtemp(prefix="ps_app_upd_")
         try:
             zip_path = os.path.join(tmp_dir, "repo.zip")
-            zip_url = f"https://github.com/{OWNER}/{REPO}/archive/refs/heads/{BRANCH}.zip"
+            zip_url = urlunsplit(("https", "github.com", f"/{OWNER}/{REPO}/archive/refs/heads/{BRANCH}.zip", "", ""))
             req = urllib.request.Request(zip_url, headers={"User-Agent": "PersonaSanctum"})
             with _opener().open(req, timeout=30) as resp, open(zip_path, "wb") as out:
                 shutil.copyfileobj(resp, out)

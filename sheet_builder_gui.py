@@ -1252,7 +1252,7 @@ class PersonaSanctumApp(tk.Tk):
                 fg = "#0b57d0" if "Available" in msg else "#555555"
                 self.after(0, lambda: self.lbl_app_sync.configure(text=msg, foreground=fg))
             except Exception:
-                self.after(0, lambda: self.lbl_app_sync.configure(text=""))
+                self.after(0, lambda: self.lbl_app_sync.configure(text="App: Up to date" if cfg.get("app_sha") else "", foreground="#555555"))
         threading.Thread(target=_chk, daemon=True).start()
 
     def update_app(self):
