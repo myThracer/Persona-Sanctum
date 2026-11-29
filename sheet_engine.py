@@ -885,10 +885,17 @@ def _engine_dir(*rel_parts):
     return os.path.join(SCRIPT_DIR, "shorthand_engine", *rel_parts)
 
 
-HOMEBREW_DIR = os.path.join(USER_ENGINE_DIR, "homebrew")
+HOMEBREW_DIRS = [os.path.join(SCRIPT_DIR, "user_data", "homebrew"), os.path.join(USER_ENGINE_DIR, "homebrew")]
 def _load_homebrew_bundles():
-    if not os.path.isdir(HOMEBREW_DIR): return []
-    return [d for fn in sorted(os.listdir(HOMEBREW_DIR)) if fn.lower().endswith(".json") and isinstance(d := _read_json(os.path.join(HOMEBREW_DIR, fn)), dict) and "_meta" in d]
+    out, seen_fn = [], set()
+    for hdir in HOMEBREW_DIRS:
+        if not os.path.isdir(hdir): continue
+        for fn in sorted(os.listdir(hdir)):
+            if fn.lower().endswith(".json") and fn not in seen_fn:
+                d = _read_json(os.path.join(hdir, fn))
+                if isinstance(d, dict) and "_meta" in d:
+                    out.append(d); seen_fn.add(fn)
+    return out
 
 def get_available_books():
     b14, b24, seen = [], [], set()
