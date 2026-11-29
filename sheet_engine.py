@@ -1794,7 +1794,7 @@ class PersonaDatabase:
         ac_note = ""
         if is_2024 and ("moon" in (sub_name or "").lower()):
             eff_ac = max(base_ac, 13 + wis_mod)
-            ac_note = f" (Circle Forms 13 + WIS; Beast base {base_ac})"
+            ac_note = ""
         else:
             eff_ac = base_ac
 
@@ -1802,7 +1802,7 @@ class PersonaDatabase:
         beast_hp = f"{hp_obj.get('average', '?')} ({hp_obj.get('formula', '')})" if isinstance(hp_obj, dict) else str(hp_obj)
         if is_2024:
             thp = (3 * level) if (is_moon and level >= 3) else level
-            hp_line = f"HP: {druid_hp} + {thp} Temp HP (2024: stay in form if Temp HP hits 0; Base Beast: {beast_hp})"
+            hp_line = f"HP: {druid_hp} + {thp} Temp HP"
         else:
             hp_line = f"Form HP: {beast_hp}"
 
