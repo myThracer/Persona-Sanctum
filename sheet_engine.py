@@ -2992,3 +2992,4 @@ def render_persona_pdf(state, db: PersonaDatabase, output_path: str):
 
 
     return output_path
+
