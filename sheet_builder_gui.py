@@ -314,13 +314,13 @@ SPECIES_SUBCHOICES = {
 
 
 
-    "Dragonborn": ("Draconic Ancestry", ["Black", "Blue", "Brass", "Bronze", "Copper", "Gold", "Green", "Red", "Silver", "White"]),
+    "Dragonborn": ("Ancestry", ["Black", "Blue", "Brass", "Bronze", "Copper", "Gold", "Green", "Red", "Silver", "White"]),
 
 
 
 
 
-    "Goliath": ("Giant Ancestry", ["Cloud's Jaunt", "Fire's Burn", "Frost's Chill", "Hill's Tumble", "Stone's Endurance", "Storm's Thunder"]),
+    "Goliath": ("Ancestry", ["Cloud's Jaunt", "Fire's Burn", "Frost's Chill", "Hill's Tumble", "Stone's Endurance", "Storm's Thunder"]),
 
 
 
@@ -3296,31 +3296,13 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        sp = self.var_species.get()
-
-
-
-
-
+        sp = re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get()).strip()
         if sp in SPECIES_SUBCHOICES:
-
-
-
-
-
             lbl_txt, opts = SPECIES_SUBCHOICES[sp]
-
-
-
-
-
             ttk.Label(self.frm_species_sub, text=f"{lbl_txt}:").pack(side="left")
-
-
-
-
-
-            ttk.Combobox(self.frm_species_sub, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=22).pack(side="left", padx=6)
+            cb_sub = ttk.Combobox(self.frm_species_sub, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=22)
+            cb_sub.pack(side="left", padx=6)
+            cb_sub.bind("<<ComboboxSelected>>", lambda e: self.refresh_reference_pane())
 
 
 
