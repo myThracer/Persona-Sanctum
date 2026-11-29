@@ -2545,14 +2545,20 @@ class PersonaSanctumApp(tk.Tk):
             return []
         cls_name = self.var_class.get()
         sub_name = self.var_subclass.get()
-        lvl = self.var_level.get()
+        lvl = int(self.var_level.get())
         pb = 2 + (lvl - 1) // 4
+        bg_bonuses = self._custom_bg_asi_bonuses() if hasattr(self, "_custom_bg_asi_bonuses") else {}
+        full_map = {
+            "STR": "Strength", "DEX": "Dexterity", "CON": "Constitution",
+            "INT": "Intelligence", "WIS": "Wisdom", "CHA": "Charisma"
+        }
         d_scores = {}
-        for ab in ("STR", "DEX", "CON", "INT", "WIS", "CHA"):
+        for short_ab, full_ab in full_map.items():
             try:
-                d_scores[ab] = int(self.ability_total_vars[ab].get()) if hasattr(self, "ability_total_vars") and ab in self.ability_total_vars else int(self.base_ability_vars[ab].get())
+                base_val = int(float(self.score_vars[full_ab].get()))
             except Exception:
-                d_scores[ab] = 10
+                base_val = 10
+            d_scores[short_ab] = min(20, base_val + int(bg_bonuses.get(full_ab, 0)))
         d_skills = {k.lower() for k, v in getattr(self, "prof_vars", {}).items() if v.get()}
         out = []
         for fk, fvar in getattr(self, "class_subchoice_vars", {}).items():
