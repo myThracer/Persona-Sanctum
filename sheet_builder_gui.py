@@ -518,6 +518,8 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.score_vars = {ab: tk.IntVar(value=10) for ab in ABILITY_INDEX}
+        for _ab_v in self.score_vars.values():
+            _ab_v.trace_add("write", lambda *a: self.refresh_final_scores() if hasattr(self, "refresh_final_scores") else None)
 
 
 
@@ -2513,7 +2515,7 @@ class PersonaSanctumApp(tk.Tk):
                 base_val = int(float(self.score_vars[full_ab].get()))
             except Exception:
                 base_val = 10
-            d_scores[short_ab] = min(20, base_val + int(bg_bonuses.get(full_ab, 0)) + int(ft_bonuses.get(full_ab, 0)))
+            d_scores[short_ab] = min(30, base_val + int(bg_bonuses.get(full_ab, 0)) + int(ft_bonuses.get(full_ab, 0)))
         d_skills = {k.lower() for k, v in getattr(self, "prof_vars", {}).items() if v.get()}
         out = []
         for fk, fvar in getattr(self, "class_subchoice_vars", {}).items():
