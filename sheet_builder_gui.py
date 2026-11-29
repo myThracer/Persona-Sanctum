@@ -619,33 +619,11 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.tabs = [ttk.Frame(self.nb) for _ in range(7)]
-
-
-
-
-
-        titles = ["1. Identity, Species, Background & Class", "2. Stats & Skills", "3. Feats", "4. Equipment & Attunement", "5. Spells", "6. Bio & Persona", "7. Preview"]
-
-
-
-
-
+        self.tabs = [ttk.Frame(self.nb) for _ in range(8)]
+        titles = ["1. Sources & Edition", "2. Identity, Species, Background & Class", "3. Stats & Skills", "4. Feats", "5. Equipment & Attunement", "6. Spells", "7. Bio & Persona", "8. Preview"]
         for t, title in zip(self.tabs, titles):
-
-
-
-
-
             self.nb.add(t, text=title)
-
-
-
-
-
-        for fn in (self._build_tab1, self._build_tab2, self._build_tab3, self._build_tab4, self._build_tab5, self._build_tab6, self._build_tab7):
-
-
+        for fn in (self._build_tab0_sources, self._build_tab1, self._build_tab2, self._build_tab3, self._build_tab4, self._build_tab5, self._build_tab6, self._build_tab7):
             fn()
 
 
