@@ -1689,6 +1689,76 @@ class PersonaDatabase:
                 _existing_sb.add((label.lower(), "race"))
         self.species_list = sorted(_final_sp, key=lambda x: x.lower())
 
+    def get_image_path(self, kind, name):
+        import os, re
+        if not name:
+            return None
+        clean = re.sub(r"\s*\[[^\]]+\]$", "", str(name)).strip()
+        src_m = re.search(r"\[([^\]]+)\]$", str(name).strip())
+        pref_src = src_m.group(1).strip().lower() if src_m else ""
+        base_np = re.sub(r"\s*\([^)]+\)$", "", clean).strip()
+
+        if not hasattr(self, "_img_index"):
+            self._img_index = {}
+            img_root = _engine_dir("reference_data", "img")
+            for k_type, fn, top_k in [
+                ("species", "fluff-races.json", "raceFluff"),
+                ("background", "fluff-backgrounds.json", "backgroundFluff"),
+                ("feat", "fluff-feats.json", "featFluff"),
+                ("spell", "fluff-spells.json", "spellFluff"),
+                ("item", "fluff-items.json", "itemFluff"),
+            ]:
+                for ent in _read_json(_engine_path("reference_data", "data", fn)).get(top_k, []):
+                    if isinstance(ent, dict):
+                        en, es = (ent.get("name") or "").strip().lower(), (ent.get("source") or "").strip().lower()
+                        for im in ent.get("images", []):
+                            href = im.get("href", {}) if isinstance(im, dict) else {}
+                            if href.get("type") == "internal" and href.get("path"):
+                                fp = os.path.join(img_root, *href["path"].lstrip("/").split("/"))
+                                if os.path.isfile(fp):
+                                    self._img_index.setdefault((k_type, en, es), fp)
+                                    self._img_index.setdefault((k_type, en, ""), fp)
+                                    break
+            cls_dir = _engine_dir("reference_data", "data", "class")
+            if os.path.isdir(cls_dir):
+                for fn in os.listdir(cls_dir):
+                    if fn.startswith("fluff-class-") and fn.endswith(".json"):
+                        jd = _read_json(os.path.join(cls_dir, fn))
+                        for top_k, k_type in [("classFluff", "class"), ("subclassFluff", "subclass")]:
+                            for ent in jd.get(top_k, []):
+                                if isinstance(ent, dict):
+                                    en, es = (ent.get("name") or "").strip().lower(), (ent.get("source") or "").strip().lower()
+                                    for im in ent.get("images", []):
+                                        href = im.get("href", {}) if isinstance(im, dict) else {}
+                                        if href.get("type") == "internal" and href.get("path"):
+                                            fp = os.path.join(img_root, *href["path"].lstrip("/").split("/"))
+                                            if os.path.isfile(fp):
+                                                self._img_index.setdefault((k_type, en, es), fp)
+                                                self._img_index.setdefault((k_type, en, ""), fp)
+                                                break
+            for sub, k_type in [("races","species"),("backgrounds","background"),("classes","class"),("feats","feat"),("items","item"),("spells","spell")]:
+                sub_dir = os.path.join(img_root, sub)
+                if os.path.isdir(sub_dir):
+                    for r, _, files in os.walk(sub_dir):
+                        rel_p = os.path.relpath(r, sub_dir).split(os.sep)
+                        f_src = rel_p[0].lower() if rel_p and rel_p[0] != "." else ""
+                        for fn in files:
+                            if fn.lower().endswith((".webp", ".png", ".jpg", ".jpeg")):
+                                stem = os.path.splitext(fn)[0].replace("-", " ").strip().lower()
+                                fp = os.path.join(r, fn)
+                                self._img_index.setdefault((k_type, stem, f_src), fp)
+                                self._img_index.setdefault((k_type, stem, ""), fp)
+                                if k_type == "class":
+                                    self._img_index.setdefault(("subclass", stem, f_src), fp)
+                                    self._img_index.setdefault(("subclass", stem, ""), fp)
+
+        for cand in dict.fromkeys([clean.lower(), base_np.lower()]):
+            if pref_src and (kind, cand, pref_src) in self._img_index:
+                return self._img_index[(kind, cand, pref_src)]
+            if (kind, cand, "") in self._img_index:
+                return self._img_index[(kind, cand, "")]
+        return None
+
     def get_class_subchoices(self, choice_val):
 
 
