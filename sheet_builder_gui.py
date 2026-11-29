@@ -2764,7 +2764,7 @@ class PersonaSanctumApp(tk.Tk):
                 r_idx += 1
 
 
-        if hasattr(self.db, "get_wildshape_options"):
+        if hasattr(self.db, "get_wildshape_options") and not any(k.startswith("Wild Shape Form #") for k in self.class_subchoice_vars):
             ws_slots, ws_opts = self.db.get_wildshape_options(self.var_class.get(), self.var_subclass.get(), self.var_level.get())
             if ws_slots > 0 and ws_opts:
                 for wi in range(1, ws_slots + 1):
@@ -3133,43 +3133,37 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+    def _calc_hp_params(self):
+        cls_raw = self.var_class.get()
+        cls_clean = re.sub(r"\s*\([^)]+\)$", "", cls_raw).strip()
+        meta = self.db.class_meta.get(cls_raw) or self.db.class_meta.get(cls_clean) or {}
+        hd = int(meta.get("hd", 8))
+        lvl = int(self.var_level.get())
+        try:
+            base_con = int(float(self.score_vars["Constitution"].get()))
+        except Exception:
+            base_con = 10
+        con_score = min(20, base_con + int(self._custom_bg_asi_bonuses().get("Constitution", 0)))
+        con_mod = (con_score - 10) // 2
+        bonus_per_lvl = 0
+        chosen_feats = " ".join(v.get().strip().lower() for v in getattr(self, "feat_vars", {}).values() if v.get().strip())
+        if "tough" in chosen_feats:
+            bonus_per_lvl += 2
+        if "dwarf" in self.var_species.get().lower():
+            bonus_per_lvl += 1
+        if "sorcerer" in cls_clean.lower() and "draconic" in self.var_subclass.get().lower() and lvl >= 3:
+            bonus_per_lvl += 1
+        return hd, lvl, con_mod, bonus_per_lvl
+
     def roll_hit_die_hp(self):
-
-
-
-
-
-        hd, lvl, con_mod = self.db.class_meta.get(self.var_class.get(), {}).get("hd", 8), self.var_level.get(), (min(20, self.score_vars["Constitution"].get() + self._custom_bg_asi_bonuses().get("Constitution", 0)) - 10) // 2
-
-
-
-
-
-        self.var_hp.set(max(1, hd + con_mod + sum(max(1, random.randint(1, hd) + con_mod) for _ in range(lvl - 1))))
-
-
-
-
-
-
-
-
-
-
+        hd, lvl, con_mod, bpl = self._calc_hp_params()
+        total = (hd + con_mod + bpl) + sum(max(1, random.randint(1, hd) + con_mod) + bpl for _ in range(lvl - 1))
+        self.var_hp.set(max(1, total))
 
     def avg_hit_die_hp(self):
-
-
-
-
-
-        hd, lvl, con_mod = self.db.class_meta.get(self.var_class.get(), {}).get("hd", 8), self.var_level.get(), (min(20, self.score_vars["Constitution"].get() + self._custom_bg_asi_bonuses().get("Constitution", 0)) - 10) // 2
-
-
-
-
-
-        self.var_hp.set(max(1, (hd + con_mod) + max(0, lvl - 1) * max(1, (hd // 2) + 1 + con_mod)))
+        hd, lvl, con_mod, bpl = self._calc_hp_params()
+        total = (hd + con_mod + bpl) + max(0, lvl - 1) * (max(1, (hd // 2) + 1 + con_mod) + bpl)
+        self.var_hp.set(max(1, total))
 
 
 
