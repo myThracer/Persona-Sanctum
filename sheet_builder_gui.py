@@ -512,6 +512,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.dynamic_choice_vars, self.class_subchoice_vars = {}, {}
+        self.species_prof_vars, self.bg_prof_vars, self.class_prof_vars, self._prev_dropdown_skills = {}, {}, {}, set()
 
 
 
@@ -1475,12 +1476,14 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.frm_species_sub.grid(row=3, column=0, columnspan=2, sticky="ew", pady=2)
+        self.frm_species_profs = ttk.Frame(col1)
+        self.frm_species_profs.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(2, 0))
 
 
 
 
 
-        ttk.Label(col1, text="Background:").grid(row=4, column=0, sticky="w", pady=3)
+        ttk.Label(col1, text="Background:").grid(row=5, column=0, sticky="w", pady=3)
 
 
 
@@ -1492,7 +1495,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.cb_bg.grid(row=4, column=1, sticky="w", pady=3)
+        self.cb_bg.grid(row=5, column=1, sticky="w", pady=3)
 
 
 
@@ -1516,7 +1519,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.frm_custom_bg.grid(row=5, column=0, columnspan=2, sticky="ew", pady=4)
+        self.frm_custom_bg.grid(row=6, column=0, columnspan=2, sticky="ew", pady=4)
 
 
 
@@ -1622,6 +1625,8 @@ class PersonaSanctumApp(tk.Tk):
         self.cb_ctool = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_tool, values=tools_2024, state="readonly", width=22)
         self.cb_ctool.grid(row=7, column=1, sticky="w", padx=4, pady=1)
         self.cb_ctool.bind("<<ComboboxSelected>>", lambda e: self.refresh_reference_pane())
+        self.frm_bg_profs = ttk.Frame(self.frm_custom_bg)
+        self.frm_bg_profs.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(2, 0))
 
 
 
@@ -1688,6 +1693,8 @@ class PersonaSanctumApp(tk.Tk):
         ch_canvas = tk.Canvas(ch_box, height=160, highlightthickness=0)
         ch_scroll = ttk.Scrollbar(ch_box, orient="vertical", command=ch_canvas.yview)
         self.frm_dynamic_choices = ttk.Frame(ch_canvas)
+        self.frm_class_profs = ttk.Frame(self.frm_dynamic_choices)
+        self.frm_class_profs.grid(row=99, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self.frm_class_subchoices = ttk.Frame(self.frm_dynamic_choices)
         self.frm_dynamic_choices.bind("<Configure>", lambda e: ch_canvas.configure(scrollregion=ch_canvas.bbox("all")))
         ch_canvas.create_window((0, 0), window=self.frm_dynamic_choices, anchor="nw")
@@ -2593,6 +2600,10 @@ class PersonaSanctumApp(tk.Tk):
                 chosen_by_feat.setdefault(base_feat, []).append(val)
 
 
+        clean_cls = re.sub(r"\s*\[[^\]]+\]$", "", cls_name).strip()
+        cmeta_ref = self.db.class_meta.get(cls_name) or self.db.class_meta.get(clean_cls, {})
+        if cmeta_ref.get("core_traits"):
+            ref_parts.append(f"=== Class: {cls_name} (Core Traits) ===\n{cmeta_ref['core_traits']}\n")
         matched_keys = set()
 
 
@@ -2756,6 +2767,7 @@ class PersonaSanctumApp(tk.Tk):
         self.refresh_spell_list_ui()
 
 
+        self._rebuild_species_bg_prof_widgets()
         self.refresh_reference_pane()
 
 
@@ -2792,7 +2804,7 @@ class PersonaSanctumApp(tk.Tk):
     def _get_equipment_proficiencies(self):
 
 
-        cmeta = self.db.class_meta.get(self.var_class.get(), {})
+        cmeta = self.db.class_meta.get(self.var_class.get()) or self.db.class_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", self.var_class.get()).strip(), {})
 
 
         arm_raw = " ".join(cmeta.get("armor_profs", []))
@@ -2837,22 +2849,31 @@ class PersonaSanctumApp(tk.Tk):
             arm.add("[Shield]")
 
 
-        wep = set()
-
-
-        if "simple" in wep_raw:
-
-
-            wep.update({"[Simple]", "[Simple, Ranged]"})
-
-
-        if "martial" in wep_raw or "weapon master" in feats or "protector" in choices or "warden" in choices or any(k in sub for k in ("valor", "swords", "war domain", "bladesinger")):
-
-
-            wep.update({"[Simple]", "[Simple, Ranged]", "[Martial]", "[Martial, Ranged]"})
-
-
-        return arm, wep
+        wep_tags = set()
+        wep_cond_props = set()
+        wep_clean = re.sub(r"\{@filter\s+([^|]+)\|[^}]+\}", r"\1", wep_raw)
+        wep_clean = re.sub(r"\{@item\s+([^|}]+)(?:\|[^}]+)?\}", r"\1", wep_clean)
+        if "simple" in wep_clean:
+            wep_tags.update({"[Simple]", "[Simple, Ranged]"})
+        for m in re.finditer(r"martial weapons? (?:that have|with) the ([^.]+?) property", wep_clean):
+            for p in ("finesse", "light", "heavy", "reach", "thrown", "two-handed", "versatile", "loading", "ammunition"):
+                if p in m.group(1):
+                    wep_cond_props.add(p)
+        uncond_wep = re.sub(r"martial weapons? (?:that have|with) the [^.]+? property", "", wep_clean)
+        if "martial" in uncond_wep or "weapon master" in feats or "protector" in choices or "warden" in choices or any(k in sub for k in ("valor", "swords", "war domain", "bladesinger")):
+            wep_tags.update({"[Simple]", "[Simple, Ranged]", "[Martial]", "[Martial, Ranged]"})
+        def _wep_ok(it):
+            if not (wep_tags or wep_cond_props or wep_clean.strip()):
+                return True
+            if it["tag"] in wep_tags:
+                return True
+            if wep_cond_props and "Martial" in it["tag"]:
+                props_txt = it.get("original", "").lower()
+                if any(p in props_txt for p in wep_cond_props):
+                    return True
+            nm = it["name"].lower()
+            return bool(nm and re.search(rf"\b{re.escape(nm)}s?\b", wep_clean))
+        return arm, _wep_ok
 
 
 
@@ -3158,6 +3179,95 @@ class PersonaSanctumApp(tk.Tk):
             lbl_widget.configure(image="", text=placeholder)
             self._img_refs[id(lbl_widget)] = None
 
+    def _get_species_meta(self, sp_label):
+        if not hasattr(self.db, "species_meta"):
+            return {}
+        m_src = re.search(r"\[([^\]]+)\]$", sp_label.strip())
+        src_k = m_src.group(1).strip().lower() if m_src else ""
+        clean_k = re.sub(r"\s*\[[^\]]+\]$", "", sp_label).strip().lower()
+        return self.db.species_meta.get((clean_k, src_k)) or self.db.species_meta.get((clean_k, ""), {})
+
+    def _on_species_bg_prof_selected(self):
+        cur_skills = set()
+        for v in list(self.species_prof_vars.values()) + list(self.bg_prof_vars.values()) + list(self.class_prof_vars.values()):
+            val = v.get().strip()
+            if val and val.lower() in SKILL_NAME_TO_CB:
+                cur_skills.add(val.lower())
+        for old_sk in self._prev_dropdown_skills - cur_skills:
+            self.prof_vars[SKILL_NAME_TO_CB[old_sk]].set(False)
+        for new_sk in cur_skills:
+            self.prof_vars[SKILL_NAME_TO_CB[new_sk]].set(True)
+        self._prev_dropdown_skills = cur_skills
+        self.refresh_reference_pane()
+
+    def _rebuild_species_bg_prof_widgets(self):
+        prev_sp = {k: v.get() for k, v in self.species_prof_vars.items()}
+        for w in self.frm_species_profs.winfo_children():
+            w.destroy()
+        self.species_prof_vars = {}
+        smeta = self._get_species_meta(self.var_species.get())
+        for sk in smeta.get("skills", []):
+            if sk.lower() in SKILL_NAME_TO_CB:
+                self.prof_vars[SKILL_NAME_TO_CB[sk.lower()]].set(True)
+        sp_choices = [("sp_sk_" + str(i), c) for i, c in enumerate(smeta.get("skill_choices", []))] + [("sp_tl_" + str(i), c) for i, c in enumerate(smeta.get("tool_choices", []))]
+        if sp_choices:
+            self.frm_species_profs.grid()
+        else:
+            self.frm_species_profs.grid_remove()
+        for r_i, (k, ch) in enumerate(sp_choices):
+            opts = [""] + ch["options"]
+            v = tk.StringVar(value=prev_sp.get(k, "") if prev_sp.get(k, "") in opts else "")
+            self.species_prof_vars[k] = v
+            ttk.Label(self.frm_species_profs, text=f"{ch['label']}:").grid(row=r_i, column=0, sticky="w", pady=2)
+            cb = ttk.Combobox(self.frm_species_profs, textvariable=v, values=opts, state="readonly", width=22)
+            cb.grid(row=r_i, column=1, sticky="w", padx=4, pady=2)
+            cb.bind("<<ComboboxSelected>>", lambda e: self._on_species_bg_prof_selected())
+
+        prev_bg = {k: v.get() for k, v in self.bg_prof_vars.items()}
+        for w in self.frm_bg_profs.winfo_children():
+            w.destroy()
+        self.bg_prof_vars = {}
+        bg_cur = self.var_bg.get()
+        if bg_cur and bg_cur != "Custom Background (2024 DMG)":
+            bmeta = self.db.bg_meta.get(bg_cur) or self.db.bg_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", bg_cur).strip(), {})
+            bg_choices = [("bg_sk_" + str(i), c) for i, c in enumerate(bmeta.get("skill_choices", []))] + [("bg_tl_" + str(i), c) for i, c in enumerate(bmeta.get("tool_choices", []))]
+            if bg_choices:
+                self.frm_bg_profs.grid()
+            else:
+                self.frm_bg_profs.grid_remove()
+            for r_i, (k, ch) in enumerate(bg_choices):
+                opts = [""] + ch["options"]
+                v = tk.StringVar(value=prev_bg.get(k, "") if prev_bg.get(k, "") in opts else "")
+                self.bg_prof_vars[k] = v
+                ttk.Label(self.frm_bg_profs, text=f"{ch['label']}:").grid(row=r_i, column=0, sticky="w", pady=2)
+                cb = ttk.Combobox(self.frm_bg_profs, textvariable=v, values=opts, state="readonly", width=22)
+                cb.grid(row=r_i, column=1, sticky="w", padx=4, pady=2)
+                cb.bind("<<ComboboxSelected>>", lambda e: self._on_species_bg_prof_selected())
+        else:
+            self.frm_bg_profs.grid_remove()
+        prev_cl = {k: v.get() for k, v in self.class_prof_vars.items()}
+        if not getattr(self, "frm_class_profs", None) or not self.frm_class_profs.winfo_exists():
+            self.frm_class_profs = ttk.Frame(self.frm_dynamic_choices)
+            self.frm_class_profs.grid(row=99, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        for w in self.frm_class_profs.winfo_children():
+            w.destroy()
+        self.class_prof_vars = {}
+        cmeta = self.db.class_meta.get(self.var_class.get(), {})
+        for sk in cmeta.get("fixed_skills", []):
+            if sk.lower() in SKILL_NAME_TO_CB:
+                self.prof_vars[SKILL_NAME_TO_CB[sk.lower()]].set(True)
+        cl_choices = [("cl_sk_" + str(i), c) for i, c in enumerate(cmeta.get("skill_choices", []))] + [("cl_tl_" + str(i), c) for i, c in enumerate(cmeta.get("tool_choices", []))]
+        for r_i, (k, ch) in enumerate(cl_choices):
+            opts = [""] + ch["options"]
+            v = tk.StringVar(value=prev_cl.get(k, "") if prev_cl.get(k, "") in opts else "")
+            self.class_prof_vars[k] = v
+            lbl = ch["label"].replace("Skill Choice", "Class Skill")
+            ttk.Label(self.frm_class_profs, text=f"{lbl}:").grid(row=r_i, column=0, sticky="w", pady=2)
+            cb = ttk.Combobox(self.frm_class_profs, textvariable=v, values=opts, state="readonly", width=22)
+            cb.grid(row=r_i, column=1, sticky="w", padx=4, pady=2)
+            cb.bind("<<ComboboxSelected>>", lambda e: self._on_species_bg_prof_selected())
+        self._on_species_bg_prof_selected()
+
     def on_core_change(self, reset_choices=False):
         if not hasattr(self, "cb_subclass"):
             return
@@ -3292,7 +3402,7 @@ class PersonaSanctumApp(tk.Tk):
 
         bg_cur = self.var_bg.get()
         is_custom_bg = (bg_cur == "Custom Background (2024 DMG)")
-        bg_abs_raw = self.db.bg_meta.get(bg_cur, {}).get("abilities", [])
+        bg_abs_raw = (self.db.bg_meta.get(bg_cur) or self.db.bg_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", bg_cur).strip(), {})).get("abilities", [])
         ab_short_map = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}
         allowed_abs = []
         def _collect_ab_tokens(node):
@@ -3326,7 +3436,8 @@ class PersonaSanctumApp(tk.Tk):
             allowed_abs = list(ABILITY_INDEX)
         if is_custom_bg:
             allowed_abs = list(ABILITY_INDEX)
-        if is_custom_bg or allowed_abs:
+        has_bg_prof_choices = bool((self.db.bg_meta.get(bg_cur) or self.db.bg_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", bg_cur).strip(), {})).get("skill_choices") or (self.db.bg_meta.get(bg_cur) or self.db.bg_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", bg_cur).strip(), {})).get("tool_choices"))
+        if is_custom_bg or allowed_abs or has_bg_prof_choices:
             self.frm_custom_bg.configure(text="Custom Background (2024 DMG)" if is_custom_bg else f"{bg_cur} — Ability Increases")
             self.frm_custom_bg.grid()
             if is_custom_bg:
@@ -4073,10 +4184,8 @@ class PersonaSanctumApp(tk.Tk):
             items = [it for it in items if it["tag"] in arm_p]
 
 
-        elif cat == "Weapons" and wep_p:
-
-
-            items = [it for it in items if it["tag"] in wep_p]
+        elif cat == "Weapons" and callable(wep_p):
+            items = [it for it in items if wep_p(it)]
 
 
         items = sorted(items, key=sort_key)

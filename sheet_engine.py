@@ -907,6 +907,97 @@ def get_available_books():
     b24 = [b for b in b24 if b["id"] in ALLOW_2024]
     return sorted(b14, key=lambda x: x["name"].lower()), sorted(b24, key=lambda x: x["name"].lower())
 
+
+def _parse_prof_choices(skill_list, tool_list):
+    all_skills = sorted(k.title() for k in SKILL_NAME_TO_CB)
+    artisans = [
+        "Alchemist's Supplies", "Brewer's Supplies", "Calligrapher's Supplies",
+        "Carpenter's Tools", "Cartographer's Tools", "Cobbler's Tools",
+        "Cook's Utensils", "Glassblower's Tools", "Jeweler's Tools",
+        "Leatherworker's Tools", "Mason's Tools", "Painter's Supplies",
+        "Potter's Tools", "Smith's Tools", "Tinker's Tools",
+        "Weaver's Tools", "Woodcarver's Tools",
+    ]
+    instruments = ["Bagpipes", "Drum", "Dulcimer", "Flute", "Horn", "Lute", "Lyre", "Pan Flute", "Shawm", "Viol"]
+    gaming = ["Dice Set", "Dragonchess Set", "Playing Card Set", "Three-Dragon Ante Set"]
+    all_tools = sorted(artisans + instruments + gaming + ["Disguise Kit", "Forgery Kit", "Herbalism Kit", "Navigator's Tools", "Poisoner's Kit", "Thieves' Tools"])
+
+    fixed_skills, skill_choices = [], []
+    for sp in (skill_list or []):
+        if not isinstance(sp, dict): continue
+        for k, v in sp.items():
+            if k == "choose" and isinstance(v, dict):
+                cnt = int(v.get("count", 1) or 1)
+                pool = [s.title() for s in v.get("from", []) if s.lower() in SKILL_NAME_TO_CB] or all_skills
+                for i in range(cnt):
+                    skill_choices.append({"label": "Skill Choice" if cnt == 1 else f"Skill Choice #{i+1}", "options": sorted(dict.fromkeys(pool))})
+            elif k == "any" and isinstance(v, int):
+                for i in range(v):
+                    skill_choices.append({"label": "Skill Choice" if v == 1 else f"Skill Choice #{i+1}", "options": all_skills})
+            elif v is True and k.lower() in SKILL_NAME_TO_CB and k.title() not in fixed_skills:
+                fixed_skills.append(k.title())
+
+    fixed_tools, tool_choices = [], []
+    for tp in (tool_list or []):
+        if not isinstance(tp, dict): continue
+        for k, v in tp.items():
+            if k == "choose" and isinstance(v, dict):
+                cnt = int(v.get("count", 1) or 1)
+                pool = []
+                for item in v.get("from", []):
+                    il = str(item).lower()
+                    if "artisan" in il: pool.extend(artisans)
+                    elif "musical" in il or "instrument" in il: pool.extend(instruments)
+                    elif "gaming" in il: pool.extend(gaming)
+                    else: pool.append(strip_5etools(str(item)).title())
+                pool = sorted(dict.fromkeys(pool)) or all_tools
+                for i in range(cnt):
+                    tool_choices.append({"label": "Tool Choice" if cnt == 1 else f"Tool Choice #{i+1}", "options": pool})
+            elif k == "anyArtisansTool" and isinstance(v, int):
+                for i in range(v): tool_choices.append({"label": "Artisan's Tools" if v == 1 else f"Artisan's Tools #{i+1}", "options": artisans})
+            elif k == "anyMusicalInstrument" and isinstance(v, int):
+                for i in range(v): tool_choices.append({"label": "Musical Instrument" if v == 1 else f"Musical Instrument #{i+1}", "options": instruments})
+            elif k == "anyGamingSet" and isinstance(v, int):
+                for i in range(v): tool_choices.append({"label": "Gaming Set" if v == 1 else f"Gaming Set #{i+1}", "options": gaming})
+            elif k == "any" and isinstance(v, int):
+                for i in range(v): tool_choices.append({"label": "Tool Choice" if v == 1 else f"Tool Choice #{i+1}", "options": all_tools})
+            elif v is True:
+                tname = strip_5etools(k).title()
+                tl = tname.lower()
+                if "gaming set" in tl:
+                    tool_choices.append({"label": "Gaming Set", "options": gaming})
+                elif "artisan" in tl:
+                    tool_choices.append({"label": "Artisan's Tools", "options": artisans})
+                elif "musical" in tl or "instrument" in tl:
+                    tool_choices.append({"label": "Musical Instrument", "options": instruments})
+                elif tname not in fixed_tools:
+                    fixed_tools.append(tname)
+    return fixed_skills, skill_choices, fixed_tools, tool_choices
+
+
+def _build_class_core_traits(c, cname, saves, cch_sk, cf_sk, cch_tl, cf_tl):
+    hd = c.get("hd", {}).get("faces", 8)
+    pa = ", ".join(k.upper() for d in (c.get("primaryAbility") or []) if isinstance(d, dict) for k, v in d.items() if v) or "—"
+    sv = ", ".join(s.title() for s in saves) or "—"
+    sk_opts = cch_sk[0]["options"] if cch_sk else []
+    sk_str = (f"Choose {len(cch_sk)}: {', '.join(sk_opts)}" if sk_opts else (", ".join(cf_sk) or "None"))
+    tl_str = ", ".join(cf_tl + [f"Choose {c['label']}" for c in cch_tl])
+    sp = c.get("startingProficiencies") or {}
+    wp = ", ".join(strip_5etools(str(w)).title() for w in sp.get("weapons", [])) or "None"
+    ar = ", ".join(strip_5etools(str(a)).title() for a in sp.get("armor", [])) or "None"
+    eq = "; ".join(strip_5etools(x) for x in (c.get("startingEquipment") or {}).get("default", [])) or "—"
+    lines = [
+        f"Primary Ability: {pa}",
+        f"Hit Point Die: D{hd} per {cname} level",
+        f"Hit Points at Level 1: {hd} + Con. modifier",
+        f"Saving Throw Proficiencies: {sv}",
+        f"Skill Proficiencies: {sk_str}",
+    ]
+    if tl_str:
+        lines.append(f"Tool Proficiencies: {tl_str}")
+    lines += [f"Weapon Proficiencies: {wp}", f"Armor Training: {ar}", f"Starting Equipment: {eq}"]
+    return "\n".join(lines)
+
 class PersonaDatabase:
 
 
@@ -1002,7 +1093,10 @@ class PersonaDatabase:
 
 
 
-                        sk_list = c.get("startingProficiencies", {}).get("skills") or []
+                        sk_list = (c.get("startingProficiencies") or {}).get("skills") or []
+                        sp_raw = c.get("startingProficiencies") or {}
+                        tl_list = sp_raw.get("toolProficiencies") or sp_raw.get("tools") or []
+                        cf_sk, cch_sk, cf_tl, cch_tl = _parse_prof_choices(sk_list, tl_list)
 
 
 
@@ -1014,7 +1108,9 @@ class PersonaDatabase:
 
 
 
-                        self.class_meta[cname] = {
+                        _new_cm = {
+                            "fixed_skills": cf_sk, "skill_choices": cch_sk, "tools": cf_tl, "tool_choices": cch_tl,
+                            "core_traits": _build_class_core_traits(c, cname, saves, cch_sk, cf_sk, cch_tl, cf_tl),
 
 
 
@@ -1044,19 +1140,21 @@ class PersonaDatabase:
 
 
 
-                            "armor_profs": [str(a).lower() for a in c.get("startingProficiencies", {}).get("armor", [])],
+                            "armor_profs": [str(a).lower() for a in (c.get("startingProficiencies") or {}).get("armor", [])],
 
 
-                            "weapon_profs": [str(w).lower() for w in c.get("startingProficiencies", {}).get("weapons", [])],
+                            "weapon_profs": [str(w).lower() for w in (c.get("startingProficiencies") or {}).get("weapons", [])],
 
 
-                            "start_eq": [strip_5etools(x) for x in c.get("startingEquipment", {}).get("default", [])],
+                            "start_eq": [strip_5etools(x) for x in (c.get("startingEquipment") or {}).get("default", [])],
 
 
 
 
 
                         }
+                        if c.get("startingProficiencies") or cname not in self.class_meta:
+                            self.class_meta[cname] = _new_cm
 
 
 
@@ -1094,6 +1192,7 @@ class PersonaDatabase:
 
         # Load all species & subraces directly from races.json (resolving _copy & fluff fallback)
         _raw_races = []
+        self.species_meta = {}
         _races_json = _read_json(_engine_path("reference_data", "data", "races.json"))
         _fluff_json = _read_json(_engine_path("reference_data", "data", "fluff-races.json"))
         _fluff_map = {
@@ -1138,6 +1237,9 @@ class PersonaDatabase:
                 orig = flatten_entries(_resolve_race_entries(rc)).strip()
                 if not orig:
                     orig = _fluff_map.get((rname.lower(), rsrc.lower()), "")
+                f_sk, ch_sk, f_tl, ch_tl = _parse_prof_choices(rc.get("skillProficiencies"), rc.get("toolProficiencies"))
+                self.species_meta[(rname.lower(), rsrc.lower())] = {"skills": f_sk, "skill_choices": ch_sk, "tools": f_tl, "tool_choices": ch_tl}
+                self.species_meta.setdefault((rname.lower(), ""), self.species_meta[(rname.lower(), rsrc.lower())])
                 _raw_races.append((rname, rsrc, orig))
 
         for sr in _races_json.get("subrace", []):
@@ -1151,6 +1253,9 @@ class PersonaDatabase:
             orig = flatten_entries(_resolve_race_entries(base_rc) + list(sr.get("entries") or [])).strip()
             if not orig:
                 orig = _fluff_map.get((rname.lower(), ssrc.lower()), "")
+            f_sk, ch_sk, f_tl, ch_tl = _parse_prof_choices(list(base_rc.get("skillProficiencies") or []) + list(sr.get("skillProficiencies") or []), list(base_rc.get("toolProficiencies") or []) + list(sr.get("toolProficiencies") or []))
+            self.species_meta[(disp_base.lower(), ssrc.lower())] = {"skills": f_sk, "skill_choices": ch_sk, "tools": f_tl, "tool_choices": ch_tl}
+            self.species_meta.setdefault((disp_base.lower(), ""), self.species_meta[(disp_base.lower(), ssrc.lower())])
             _raw_races.append((disp_base, ssrc, orig))
 
         # Preserve any condensed CSV entries whose Source is active and not yet covered
@@ -1192,7 +1297,8 @@ class PersonaDatabase:
                 skills = [k.title() for sp in b.get("skillProficiencies", []) if isinstance(sp, dict) for k, v in sp.items() if v is True]
                 seq = b.get("startingEquipment")
                 eq_list = [strip_5etools(x) for x in seq[0].get("default", [])] if isinstance(seq, list) and seq and isinstance(seq[0], dict) else []
-                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": skills, "start_eq": eq_list, "abilities": b.get("ability", [])}
+                bf_sk, bch_sk, bf_tl, bch_tl = _parse_prof_choices(b.get("skillProficiencies"), b.get("toolProficiencies"))
+                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": list(dict.fromkeys(skills + bf_sk)), "skill_choices": bch_sk, "tools": bf_tl, "tool_choices": bch_tl, "start_eq": eq_list, "abilities": b.get("ability", [])}
                 if b["name"].strip().lower() not in _seen_bg:
                     fluff_txt = _bg_fluff_map.get((b["name"].strip().lower(), b["source"].strip().lower())) or _bg_fluff_by_name.get(b["name"].strip().lower(), "")
                     mech_txt = flatten_entries(b.get("entries", [])).strip()
@@ -1642,7 +1748,8 @@ class PersonaDatabase:
             for bg in hb.get("background", []):
                 if bg.get("source") in srcs:
                     bn, orig = bg["name"].strip(), flatten_entries(bg.get("entries",[]))
-                    self.bg_meta[bn] = {"feat":"","skills":[k.title() for sp in bg.get("skillProficiencies",[]) if isinstance(sp,dict) for k,v in sp.items() if v is True],"start_eq":[],"abilities":bg.get("ability",[])}
+                    hf_sk, hch_sk, hf_tl, hch_tl = _parse_prof_choices(bg.get("skillProficiencies"), bg.get("toolProficiencies"))
+                    self.bg_meta[bn] = {"feat":"","skills":hf_sk,"skill_choices":hch_sk,"tools":hf_tl,"tool_choices":hch_tl,"start_eq":[],"abilities":bg.get("ability",[])}
                     if bn not in self.backgrounds_list: self.backgrounds_list = sorted(set(self.backgrounds_list)|{bn}); self.sb_cond.append({"Name":bn,"Type":"background","Source":bg["source"],"Original":orig,"Condensed":_condense_hb(orig)})
             for ft in hb.get("feat", []):
                 if ft.get("source") in srcs and ft["name"] not in self.feat_lookup:
