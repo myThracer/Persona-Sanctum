@@ -15,6 +15,7 @@
 - **Performance Optimization:** Added module-level bestiary caching, in-memory thumbnail caching for artwork previews, and 40ms debouncing on Reference Pane refreshes for instant UI responsiveness.
 
 ### Fixed
+- **Reliable App & Reference Auto-Updater:** Added `ProxyHandler({})` bypass for stale Windows system proxies and switched remote commit checks to direct `github.com` `git-upload-pack` refs.
 - **Roll Hit Dice HP & Avg HP Buttons:** Fixed type/lookup errors so both buttons accurately compute HP using Constitution modifier, background/feat ASIs, *Tough* (`+2/lvl`), *Dwarven Toughness* (`+1/lvl`), and *Draconic Resilience* (`+1/lvl`).
 - **5etools Tag Formatting:** Expanded `@actSave`, `@actSaveFail`, `@actSaveSuccess`, `@atkr`, `@h`, `@dc`, and `@hit` tags into readable English (`Strength Saving Throw`, `Melee Weapon Attack Roll:`, `Hit:`, etc.).
 - **Official 2024 Background ASIs:** Stored `abilities` metadata for official 2024 backgrounds and scoped their `+2 / +1` and `+1 / +1 / +1` dropdowns to their 3 allowed abilities.
