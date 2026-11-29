@@ -1165,61 +1165,42 @@ class PersonaDatabase:
         self._raw_races = _raw_races
         self.species_list = []
 
-        self.backgrounds_list = sorted({r["Name"].strip() for r in self.sb_cond if r.get("Type") == "background"})
+        _bg_fluff_json = _read_json(_engine_path("reference_data", "data", "fluff-backgrounds.json"))
+        _bg_fluff_map = {
+            (fl.get("name", "").strip().lower(), fl.get("source", "").strip().lower()): flatten_entries(fl.get("entries", [])).strip()
+            for fl in _bg_fluff_json.get("backgroundFluff", []) if isinstance(fl, dict)
+        }
+        _bg_fluff_by_name = {}
+        for (fn_k, fs_k), ftxt in _bg_fluff_map.items():
+            if ftxt and (fs_k.upper() in {s.upper() for s in srcs} or fn_k not in _bg_fluff_by_name):
+                _bg_fluff_by_name[fn_k] = ftxt
 
-
-
-
-
-
-
-
-
-
+        for r in self.sb_cond:
+            if r.get("Type") == "background":
+                bn_k = (r.get("Name") or "").strip().lower()
+                bs_k = (r.get("Source") or "XPHB").strip().lower()
+                fluff_txt = _bg_fluff_map.get((bn_k, bs_k)) or _bg_fluff_by_name.get(bn_k, "")
+                orig_txt = (r.get("Original") or "").strip()
+                if fluff_txt and fluff_txt.lower() not in orig_txt.lower():
+                    r["Original"] = f"{fluff_txt}\n\n{orig_txt}".strip() if orig_txt else fluff_txt
 
         self.bg_meta = {}
-
-
-
-
-
+        _seen_bg = {(r.get("Name") or "").strip().lower() for r in self.sb_cond if r.get("Type") == "background"}
         for b in _read_json(_engine_path("reference_data", "data", "backgrounds.json")).get("background", []):
-
-
-
-
-
             if b.get("source") in srcs:
-
-
-
-
-
                 feats = [list(f.keys())[0].split("|")[0].title() for f in b.get("feats", []) if isinstance(f, dict) and f]
-
-
-
-
-
                 skills = [k.title() for sp in b.get("skillProficiencies", []) if isinstance(sp, dict) for k, v in sp.items() if v is True]
-
-
-
-
-
                 seq = b.get("startingEquipment")
-
-
-
-
-
                 eq_list = [strip_5etools(x) for x in seq[0].get("default", [])] if isinstance(seq, list) and seq and isinstance(seq[0], dict) else []
+                self.bg_meta[b["name"]] = {"feat": feats if feats else "", "skills": skills, "start_eq": eq_list, "abilities": b.get("ability", [])}
+                if b["name"].strip().lower() not in _seen_bg:
+                    fluff_txt = _bg_fluff_map.get((b["name"].strip().lower(), b["source"].strip().lower())) or _bg_fluff_by_name.get(b["name"].strip().lower(), "")
+                    mech_txt = flatten_entries(b.get("entries", [])).strip()
+                    full_orig = f"{fluff_txt}\n\n{mech_txt}".strip() if (fluff_txt and mech_txt) else (fluff_txt or mech_txt)
+                    self.sb_cond.append({"Name": b["name"].strip(), "Type": "background", "Source": b["source"], "Original": full_orig, "Condensed": _condense_hb(mech_txt or full_orig)})
+                    _seen_bg.add(b["name"].strip().lower())
 
-
-
-
-
-                self.bg_meta[b["name"]] = {"feat": feats[0] if feats else "", "skills": skills, "start_eq": eq_list, "abilities": b.get("ability", [])}
+        self.backgrounds_list = sorted({r["Name"].strip() for r in self.sb_cond if r.get("Type") == "background"})
 
 
 
