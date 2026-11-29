@@ -41,6 +41,8 @@ import pymupdf
 
 
 from sheet_engine import (
+    DEFAULT_2024_SOURCES,
+    get_available_books,
 
 
 
