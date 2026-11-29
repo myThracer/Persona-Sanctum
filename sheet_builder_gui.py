@@ -1684,8 +1684,9 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        img_strip = ttk.LabelFrame(left, text="Selected Artwork (Species / Background / Class / Subclass)", padding=4)
-        img_strip.pack(fill="x", pady=(6, 2))
+        img_strip = ttk.LabelFrame(left, text="Selected Artwork (Species / Background / Class / Subclass)", padding=6, height=255)
+        img_strip.pack(fill="x", pady=(6, 4))
+        img_strip.pack_propagate(False)
         self.core_img_labels = {}
         for idx_i, (k_i, title_i) in enumerate([("species", "Species"), ("background", "Background"), ("class", "Class"), ("subclass", "Subclass")]):
             card = ttk.Frame(img_strip)
@@ -1698,7 +1699,7 @@ class PersonaSanctumApp(tk.Tk):
 
         ch_box = ttk.LabelFrame(left, text="Class & Subclass Feature Choices (Ordered by Level 1-20)", padding=6)
         ch_box.pack(fill="both", expand=True, pady=(4, 0))
-        ch_canvas = tk.Canvas(ch_box, height=130, highlightthickness=0)
+        ch_canvas = tk.Canvas(ch_box, height=110, highlightthickness=0)
 
 
 
@@ -2544,10 +2545,10 @@ class PersonaSanctumApp(tk.Tk):
 
         cls_name, lvl, cmode = self.var_class.get(), self.var_level.get(), self.var_condense.get()
         if hasattr(self, "core_img_labels"):
-            self._set_preview_image(self.core_img_labels["species"], "species", self.var_species.get(), 120, 130, "No Species Art")
-            self._set_preview_image(self.core_img_labels["background"], "background", self.var_bg.get(), 120, 130, "No Bg Art")
-            self._set_preview_image(self.core_img_labels["class"], "class", cls_name, 120, 130, "No Class Art")
-            self._set_preview_image(self.core_img_labels["subclass"], "subclass", self.var_subclass.get() if lvl >= 3 else "", 120, 130, "No Subclass Art")
+            self._set_preview_image(self.core_img_labels["species"], "species", self.var_species.get(), 195, 220, "No Species Art")
+            self._set_preview_image(self.core_img_labels["background"], "background", self.var_bg.get(), 195, 220, "No Bg Art")
+            self._set_preview_image(self.core_img_labels["class"], "class", cls_name, 195, 220, "No Class Art")
+            self._set_preview_image(self.core_img_labels["subclass"], "subclass", self.var_subclass.get() if lvl >= 3 else "", 195, 220, "No Subclass Art")
 
 
         sp, bg = self.var_species.get(), self.var_bg.get()
