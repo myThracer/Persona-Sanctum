@@ -2526,6 +2526,15 @@ class PersonaSanctumApp(tk.Tk):
         return out
 
     def refresh_reference_pane(self):
+        if getattr(self, "_ref_after_id", None):
+            try:
+                self.after_cancel(self._ref_after_id)
+            except Exception:
+                pass
+        self._ref_after_id = self.after(40, self._do_refresh_reference_pane)
+
+    def _do_refresh_reference_pane(self):
+        self._ref_after_id = None
 
 
         cls_name, lvl, cmode = self.var_class.get(), self.var_level.get(), self.var_condense.get()
@@ -3120,16 +3129,25 @@ class PersonaSanctumApp(tk.Tk):
     def _set_preview_image(self, lbl_widget, kind, name, max_w=135, max_h=150, placeholder="No Image"):
         if not hasattr(self, "_img_refs"):
             self._img_refs = {}
+        if not hasattr(self, "_img_cache"):
+            self._img_cache = {}
         path = self.db.get_image_path(kind, name) if hasattr(self.db, "get_image_path") else None
         if not path:
-            lbl_widget.configure(image="", text=placeholder)
-            self._img_refs[id(lbl_widget)] = None
+            if self._img_refs.get(id(lbl_widget)) is not None:
+                lbl_widget.configure(image="", text=placeholder)
+                self._img_refs[id(lbl_widget)] = None
+            return
+        cache_key = (path, max_w, max_h)
+        if self._img_refs.get(id(lbl_widget)) == cache_key:
             return
         try:
-            im = Image.open(path)
-            im.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
-            tk_im = ImageTk.PhotoImage(im)
-            self._img_refs[id(lbl_widget)] = tk_im
+            tk_im = self._img_cache.get(cache_key)
+            if tk_im is None:
+                im = Image.open(path)
+                im.thumbnail((max_w, max_h), Image.Resampling.BILINEAR)
+                tk_im = ImageTk.PhotoImage(im)
+                self._img_cache[cache_key] = tk_im
+            self._img_refs[id(lbl_widget)] = cache_key
             lbl_widget.configure(image=tk_im, text="")
         except Exception:
             lbl_widget.configure(image="", text=placeholder)

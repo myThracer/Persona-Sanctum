@@ -1694,11 +1694,12 @@ class PersonaDatabase:
                 _existing_sb.add((label.lower(), "race"))
         self.species_list = sorted(_final_sp, key=lambda x: x.lower())
 
+    _GLOBAL_WS_BEASTS = None
     def _load_wildshape_beasts(self):
-        if hasattr(self, "_ws_beasts"):
-            return self._ws_beasts
+        if PersonaDatabase._GLOBAL_WS_BEASTS is not None:
+            return PersonaDatabase._GLOBAL_WS_BEASTS
         import os
-        self._ws_beasts = []
+        beasts = []
         b_dir = _engine_dir("reference_data", "data", "bestiary")
         if not os.path.isdir(b_dir):
             return self._ws_beasts
@@ -1735,12 +1736,13 @@ class PersonaDatabase:
                 if key in seen:
                     continue
                 seen.add(key)
-                self._ws_beasts.append({
+                beasts.append({
                     "name": name, "source": src, "cr_str": cr_s, "cr_val": cr_val,
                     "has_fly": has_fly, "has_swim": has_swim, "is_elem": is_elem, "raw": m
                 })
-        self._ws_beasts.sort(key=lambda x: (x["cr_val"], x["name"], x["source"]))
-        return self._ws_beasts
+        beasts.sort(key=lambda x: (x["cr_val"], x["name"], x["source"]))
+        PersonaDatabase._GLOBAL_WS_BEASTS = beasts
+        return beasts
 
     def get_wildshape_options(self, cls_name, sub_name, level):
         if "druid" not in (cls_name or "").lower() or level < 2:
