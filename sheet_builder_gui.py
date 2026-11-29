@@ -1,3 +1,4 @@
+﻿import re
 import os
 
 
@@ -4927,3 +4928,4 @@ class PersonaSanctumApp(tk.Tk):
 if __name__ == "__main__":
     app = PersonaSanctumApp()
     app.mainloop()
+
