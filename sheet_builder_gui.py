@@ -478,7 +478,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
         self.var_hp = tk.IntVar(value=10)
-        self.var_hp.trace_add("write", lambda *a: self._refresh_reference_pane() if hasattr(self, "_refresh_reference_pane") else None)
+        self.var_hp.trace_add("write", lambda *a: self.refresh_reference_pane() if hasattr(self, "refresh_reference_pane") else None)
 
 
 

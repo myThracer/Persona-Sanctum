@@ -1772,7 +1772,7 @@ class PersonaDatabase:
             opts.append(f"{b['name']} [{b['source']}] (CR {b['cr_str']})")
         return slots, opts
 
-    def format_wildshape_statblock(self, form_label, cls_name, sub_name, level, druid_scores, druid_skills, pb):
+    def format_wildshape_statblock(self, form_label, cls_name, sub_name, level, druid_scores, druid_skills, pb, druid_hp=0):
         if not form_label:
             return ""
         import re
@@ -1792,7 +1792,7 @@ class PersonaDatabase:
         ac_raw = (m.get("ac") or [10])[0]
         base_ac = ac_raw.get("ac", 10) if isinstance(ac_raw, dict) else int(ac_raw or 10)
         ac_note = ""
-        if is_2024 and is_moon and level >= 3 and (13 + wis_mod) > base_ac:
+        if is_2024 and ("moon" in (sub_name or "").lower()):
             eff_ac = 13 + wis_mod
             ac_note = f" (Circle Forms 13 + WIS; Beast base {base_ac})"
         else:
@@ -1835,7 +1835,7 @@ class PersonaDatabase:
             merged_skills.append(f"{sk_name.title()} {max(b_bonus, d_bonus):+d}")
 
         notes = []
-        if is_2024 and is_moon and level >= 3:
+        if is_2024 and ("moon" in (sub_name or "").lower()):
             notes.append("Radiant Strikes: Melee form attacks can deal Radiant or normal damage.")
             if level >= 6:
                 notes.append(f"Improved Circle Forms: +{wis_mod} to Concentration CON saves.")
