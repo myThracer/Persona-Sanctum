@@ -913,7 +913,7 @@ class PersonaDatabase:
 
 
     def __init__(self, active_sources=None):
-        srcs = set(active_sources) if active_sources is not None else set(srcs)
+        srcs = set(active_sources) if active_sources is not None else set(ALLOWED_SOURCES)
         self.class_features = [r for r in _read_csv(_engine_path("output", "2024_class_features.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
         self.spells = [r for r in _read_csv(_engine_path("output", "2024_spells.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
         self.equip_1line = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "2024_equipment_1line.csv")) if r.get("Name")}

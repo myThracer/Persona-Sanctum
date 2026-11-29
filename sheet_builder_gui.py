@@ -1313,7 +1313,7 @@ class PersonaSanctumApp(tk.Tk):
             for c in self.eq_combos: self.refresh_eq_dropdown(c)
         self.on_core_change()
     def _build_tab0_sources(self):
-        root = ttk.Frame(self.tabs, padding=10); root.pack(fill="both", expand=True)
+        root = ttk.Frame(self.tabs[0], padding=10); root.pack(fill="both", expand=True)
         self.lbl_src_summary = ttk.Label(root, text="", font=("Segoe UI", 9, "bold")); self.lbl_src_summary.pack(anchor="w", pady=(0, 8))
         panes = ttk.Frame(root); panes.pack(fill="both", expand=True)
         for title, all_v, ed_k, blist in [("5.0e / 2014 Sources", self.var_all_2014, "2014", self.books_2014), ("5.5e / 2024 Sources", self.var_all_2024, "2024", self.books_2024)]:
