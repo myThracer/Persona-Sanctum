@@ -2540,6 +2540,28 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+    def get_wildshape_statblocks(self):
+        if not hasattr(self.db, "format_wildshape_statblock"):
+            return []
+        cls_name = self.var_class.get()
+        sub_name = self.var_subclass.get()
+        lvl = self.var_level.get()
+        pb = 2 + (lvl - 1) // 4
+        d_scores = {}
+        for ab in ("STR", "DEX", "CON", "INT", "WIS", "CHA"):
+            try:
+                d_scores[ab] = int(self.ability_total_vars[ab].get()) if hasattr(self, "ability_total_vars") and ab in self.ability_total_vars else int(self.base_ability_vars[ab].get())
+            except Exception:
+                d_scores[ab] = 10
+        d_skills = {k.lower() for k, v in getattr(self, "prof_vars", {}).items() if v.get()}
+        out = []
+        for fk, fvar in getattr(self, "class_subchoice_vars", {}).items():
+            if fk.startswith("Wild Shape Form #") and fvar.get().strip():
+                sb = self.db.format_wildshape_statblock(fvar.get().strip(), cls_name, sub_name, lvl, d_scores, d_skills, pb)
+                if sb:
+                    out.append(sb)
+        return out
+
     def refresh_reference_pane(self):
 
 
@@ -2659,6 +2681,8 @@ class PersonaSanctumApp(tk.Tk):
                 ref_parts.append(f"=== {lbl}: {val} ===\n{pbody}\n")
 
 
+        for ws_sb in self.get_wildshape_statblocks():
+            ref_parts.append(ws_sb)
         self.txt_ref.delete("1.0", "end")
 
 
@@ -2740,6 +2764,21 @@ class PersonaSanctumApp(tk.Tk):
                 r_idx += 1
 
 
+        if hasattr(self.db, "get_wildshape_options"):
+            ws_slots, ws_opts = self.db.get_wildshape_options(self.var_class.get(), self.var_subclass.get(), self.var_level.get())
+            if ws_slots > 0 and ws_opts:
+                for wi in range(1, ws_slots + 1):
+                    wkey = f"Wild Shape Form #{wi}"
+                    wv = tk.StringVar(value=prev.get(wkey, ""))
+                    self.class_subchoice_vars[wkey] = wv
+                    wl = ttk.Label(self.frm_dynamic_choices, text=f"  -> {wkey}:")
+                    wl._is_subchoice = True
+                    wl.grid(row=r_idx, column=0, sticky="w", pady=2, padx=(8, 8))
+                    wcb = ttk.Combobox(self.frm_dynamic_choices, textvariable=wv, values=[""] + ws_opts, state="readonly", width=34)
+                    wcb._is_subchoice = True
+                    wcb.grid(row=r_idx, column=1, sticky="w", pady=2)
+                    wcb.bind("<<ComboboxSelected>>", lambda e: self.on_class_subchoice_changed())
+                    r_idx += 1
         self.on_class_subchoice_changed()
 
 

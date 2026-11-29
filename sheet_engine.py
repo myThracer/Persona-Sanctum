@@ -1689,6 +1689,182 @@ class PersonaDatabase:
                 _existing_sb.add((label.lower(), "race"))
         self.species_list = sorted(_final_sp, key=lambda x: x.lower())
 
+    def _load_wildshape_beasts(self):
+        if hasattr(self, "_ws_beasts"):
+            return self._ws_beasts
+        import os
+        self._ws_beasts = []
+        b_dir = _engine_dir("reference_data", "data", "bestiary")
+        if not os.path.isdir(b_dir):
+            return self._ws_beasts
+        cr_map = {"0": 0.0, "1/8": 0.125, "1/4": 0.25, "1/2": 0.5}
+        seen = set()
+        for fn in sorted(os.listdir(b_dir)):
+            if not fn.startswith("bestiary-") or not fn.endswith(".json"):
+                continue
+            jd = _read_json(os.path.join(b_dir, fn))
+            for m in jd.get("monster", []):
+                if not isinstance(m, dict) or m.get("_copy"):
+                    continue
+                src = (m.get("source") or "").strip()
+                if self.active_sources and src not in self.active_sources:
+                    continue
+                mtype = m.get("type")
+                t_str = (mtype.get("type") if isinstance(mtype, dict) else str(mtype or "")).lower()
+                name = (m.get("name") or "").strip()
+                is_elem = name in ("Air Elemental", "Earth Elemental", "Fire Elemental", "Water Elemental")
+                if t_str != "beast" and not is_elem:
+                    continue
+                cr_raw = m.get("cr")
+                if isinstance(cr_raw, dict):
+                    cr_raw = cr_raw.get("cr", "0")
+                cr_s = str(cr_raw or "0").strip()
+                try:
+                    cr_val = cr_map[cr_s] if cr_s in cr_map else float(cr_s)
+                except Exception:
+                    continue
+                spd = m.get("speed") or {}
+                has_fly = bool(spd.get("fly"))
+                has_swim = bool(spd.get("swim"))
+                key = (name.lower(), src.lower())
+                if key in seen:
+                    continue
+                seen.add(key)
+                self._ws_beasts.append({
+                    "name": name, "source": src, "cr_str": cr_s, "cr_val": cr_val,
+                    "has_fly": has_fly, "has_swim": has_swim, "is_elem": is_elem, "raw": m
+                })
+        self._ws_beasts.sort(key=lambda x: (x["cr_val"], x["name"], x["source"]))
+        return self._ws_beasts
+
+    def get_wildshape_options(self, cls_name, sub_name, level):
+        if "druid" not in (cls_name or "").lower() or level < 2:
+            return 0, []
+        is_2024 = "[2014]" not in (cls_name or "")
+        is_moon = "moon" in (sub_name or "").lower()
+        if is_2024:
+            slots = 4 if level < 4 else (6 if level < 8 else 8)
+            max_cr = max(1, level // 3) if (is_moon and level >= 3) else (0.25 if level < 4 else (0.5 if level < 8 else 1.0))
+            allow_fly = level >= 8
+            allow_swim = True
+            allow_elem = False
+        else:
+            slots = 4 if level < 8 else 6
+            if is_moon:
+                max_cr = 1.0 if level < 6 else float(level // 3)
+            else:
+                max_cr = 0.25 if level < 4 else (0.5 if level < 8 else 1.0)
+            allow_fly = level >= 8
+            allow_swim = level >= 4
+            allow_elem = is_moon and level >= 10
+        opts = []
+        for b in self._load_wildshape_beasts():
+            if b["is_elem"]:
+                if allow_elem:
+                    opts.append(f"{b['name']} [{b['source']}] (CR {b['cr_str']}, Elemental)")
+                continue
+            if b["cr_val"] > max_cr:
+                continue
+            if b["has_fly"] and not allow_fly:
+                continue
+            if b["has_swim"] and not allow_swim:
+                continue
+            opts.append(f"{b['name']} [{b['source']}] (CR {b['cr_str']})")
+        return slots, opts
+
+    def format_wildshape_statblock(self, form_label, cls_name, sub_name, level, druid_scores, druid_skills, pb):
+        if not form_label:
+            return ""
+        import re
+        m_lbl = re.match(r"^(.+?)\s*\[([^\]]+)\]", form_label.strip())
+        if not m_lbl:
+            return ""
+        b_name, b_src = m_lbl.group(1).strip().lower(), m_lbl.group(2).strip().lower()
+        beast = next((b for b in self._load_wildshape_beasts() if b["name"].lower() == b_name and b["source"].lower() == b_src), None)
+        if not beast:
+            return ""
+        m = beast["raw"]
+        is_2024 = "[2014]" not in (cls_name or "")
+        is_moon = "moon" in (sub_name or "").lower()
+        d_int, d_wis, d_cha = druid_scores.get("INT", 10), druid_scores.get("WIS", 10), druid_scores.get("CHA", 10)
+        wis_mod = (d_wis - 10) // 2
+
+        ac_raw = (m.get("ac") or [10])[0]
+        base_ac = ac_raw.get("ac", 10) if isinstance(ac_raw, dict) else int(ac_raw or 10)
+        ac_note = ""
+        if is_2024 and is_moon and level >= 3 and (13 + wis_mod) > base_ac:
+            eff_ac = 13 + wis_mod
+            ac_note = f" (Circle Forms 13 + WIS; Beast base {base_ac})"
+        else:
+            eff_ac = base_ac
+
+        hp_obj = m.get("hp") or {}
+        beast_hp = f"{hp_obj.get('average', '?')} ({hp_obj.get('formula', '')})" if isinstance(hp_obj, dict) else str(hp_obj)
+        if is_2024:
+            thp = (3 * level) if (is_moon and level >= 3) else level
+            hp_line = f"Temp HP: {thp} ({'3x' if (is_moon and level >= 3) else '1x'} Druid Lvl; retains Druid HP) | Beast Base HP: {beast_hp}"
+        else:
+            hp_line = f"Form HP: {beast_hp}"
+
+        spd = m.get("speed") or {}
+        spd_parts = []
+        for sk in ("walk", "burrow", "climb", "fly", "swim"):
+            if sk in spd:
+                sv = spd[sk]
+                num = sv.get("number") if isinstance(sv, dict) else sv
+                spd_parts.append(f"{sk.title()} {num} ft." if sk != "walk" else f"{num} ft.")
+
+        scores = {
+            "STR": m.get("str", 10), "DEX": m.get("dex", 10), "CON": m.get("con", 10),
+            "INT": d_int, "WIS": d_wis, "CHA": d_cha
+        }
+        mod_s = lambda v: f"{(v-10)//2:+d}"
+        stat_row = " | ".join(f"{k} {v} ({mod_s(v)})" for k, v in scores.items())
+
+        skill_map = {
+            "acrobatics":"DEX","animal handling":"WIS","arcana":"INT","athletics":"STR","deception":"CHA",
+            "history":"INT","insight":"WIS","intimidation":"CHA","investigation":"INT","medicine":"WIS",
+            "nature":"INT","perception":"WIS","performance":"CHA","persuasion":"CHA","religion":"INT",
+            "sleight of hand":"DEX","stealth":"DEX","survival":"WIS"
+        }
+        merged_skills = []
+        for sk_name, sk_val in (m.get("skill") or {}).items():
+            ab = skill_map.get(sk_name.lower(), "WIS")
+            b_bonus = int(str(sk_val).replace("+", ""))
+            d_bonus = (scores[ab] - 10) // 2 + (pb if sk_name.lower() in druid_skills else 0)
+            merged_skills.append(f"{sk_name.title()} {max(b_bonus, d_bonus):+d}")
+
+        notes = []
+        if is_2024 and is_moon and level >= 3:
+            notes.append("Radiant Strikes: Melee form attacks can deal Radiant or normal damage.")
+            if level >= 6:
+                notes.append(f"Improved Circle Forms: +{wis_mod} to Concentration CON saves.")
+            if level >= 14:
+                notes.append("Lunar Form: Once per turn on a hit, deal +2d10 Radiant damage.")
+        elif (not is_2024) and is_moon and level >= 6:
+            notes.append("Primal Strike: Beast attacks count as magical.")
+
+        lines = [
+            f"=== WILD SHAPE FORM: {m.get('name')} [{m.get('source')}] (CR {beast['cr_str']}) ===",
+            f"AC: {eff_ac}{ac_note} | {hp_line}",
+            f"Speed: {', '.join(spd_parts) or '30 ft.'}",
+            f"Merged Stats (Beast Physical + Druid Mental): {stat_row}",
+        ]
+        if merged_skills:
+            lines.append("Skills (Higher of Beast/Druid): " + ", ".join(merged_skills))
+        if m.get("senses"):
+            lines.append("Senses: " + ", ".join(m["senses"]))
+        if notes:
+            lines.append("Druid Form Bonuses: " + " ".join(notes))
+        for sec_k, sec_lbl in [("trait", "Traits"), ("action", "Actions"), ("bonus", "Bonus Actions"), ("reaction", "Reactions")]:
+            for item in (m.get(sec_k) or []):
+                if isinstance(item, dict) and item.get("name"):
+                    body = flatten_entries(item.get("entries", [])).strip()
+                    lines.append(f"  * [{sec_lbl[:-1]}] {item['name']}: {body}")
+        return "
+".join(lines) + "
+"
+
     def get_image_path(self, kind, name):
         import os, re
         if not name:
