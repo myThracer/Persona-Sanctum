@@ -1087,7 +1087,39 @@ class PersonaDatabase:
 
 
 
-        self.species_list = sorted({r["Name"].strip() for r in self.sb_cond if r.get("Type") == "race"})
+        # Load all species & subraces directly from races.json filtered by active srcs
+        _raw_races = []
+        _races_json = _read_json(_engine_path("reference_data", "data", "races.json"))
+        _base_race_map = {}
+        for rc in _races_json.get("race", []):
+            rname = (rc.get("name") or "").strip()
+            rsrc = (rc.get("source") or "").strip()
+            if rname and rsrc:
+                _base_race_map[(rname.lower(), rsrc.lower())] = rc
+            if rname and rsrc in srcs:
+                orig = flatten_entries(rc.get("entries", []))
+                _raw_races.append((rname, rsrc, orig))
+        for sr in _races_json.get("subrace", []):
+            sname = (sr.get("name") or "").strip()
+            rname = (sr.get("raceName") or "").strip()
+            ssrc = (sr.get("source") or sr.get("raceSource") or "").strip()
+            if not rname or ssrc not in srcs:
+                continue
+            disp_base = f"{rname} ({sname})" if sname else rname
+            base_rc = _base_race_map.get((rname.lower(), (sr.get("raceSource") or ssrc).lower()), {})
+            orig = flatten_entries((base_rc.get("entries") or []) + (sr.get("entries") or []))
+            _raw_races.append((disp_base, ssrc, orig))
+        # Preserve any condensed CSV entries whose Source is active and not yet covered
+        _seen_pair = {(n.lower(), s.lower()) for n, s, _ in _raw_races}
+        for r in self.sb_cond:
+            if r.get("Type") == "race":
+                rn = (r.get("Name") or "").strip()
+                rs = (r.get("Source") or "XPHB").strip()
+                if rn and rs in srcs and (rn.lower(), rs.lower()) not in _seen_pair:
+                    _raw_races.append((rn, rs, r.get("Original", "")))
+                    _seen_pair.add((rn.lower(), rs.lower()))
+        self._raw_races = _raw_races
+        self.species_list = []
 
 
 
@@ -1580,9 +1612,10 @@ class PersonaDatabase:
                     if orig:
                         self.class_features.append({"Class": scf.get("className", "").strip(), "Subclass": scf.get("subclassShortName", "").strip(), "Level": str(scf.get("level", 3)), "Name": scf.get("name", ""), "Type": "subclassFeature", "Source": scf["source"], "Original": orig, "Condensed": _condense_hb(orig)})
             for rc in hb.get("race", []):
-                if rc.get("source") in srcs and (rn := rc["name"].strip()) not in self.species_list:
-                    orig = flatten_entries(rc.get("entries",[])); self.species_list = sorted(set(self.species_list)|{rn})
-                    self.sb_cond.append({"Name":rn,"Type":"race","Source":rc["source"],"Original":orig,"Condensed":_condense_hb(orig)})
+                if rc.get("source") in srcs:
+                    rn = rc["name"].strip()
+                    orig = flatten_entries(rc.get("entries", []))
+                    self._raw_races.append((rn, rc["source"], orig))
             for bg in hb.get("background", []):
                 if bg.get("source") in srcs:
                     bn, orig = bg["name"].strip(), flatten_entries(bg.get("entries",[]))
@@ -1606,6 +1639,20 @@ class PersonaDatabase:
                         orig = flatten_entries(it.get("entries",[])); is_m = bool(it.get("rarity") and it.get("rarity") not in ("none","unknown")) or bool(it.get("wondrous"))
                         rec = {"name":it["name"],"category":"Weapons" if it.get("weapon") else ("Wondrous Items" if is_m else "Adventuring Gear"),"tag":"[Drop]","is_magic":is_m,"rarity_rank":RARITY_ORDER.get(str(it.get("rarity","none")).lower(),1),"cost_gp":round(float(it.get("value",0))/100.0,2),"attune":bool(it.get("reqAttune")),"original":orig,"condensed":_condense_hb(orig),"one_line":it["name"]}
                         self.equipment_items.append(rec); self.equipment_lookup[it["name"]] = rec
+
+        # Disambiguate duplicate species names across books with [SOURCE]
+        from collections import Counter
+        _sp_counts = Counter(n.lower() for n, _, _ in self._raw_races)
+        _existing_sb = {(r.get("Name","").strip().lower(), r.get("Type","")) for r in self.sb_cond}
+        _final_sp = []
+        for rn, rs, orig in self._raw_races:
+            label = f"{rn} [{rs}]" if _sp_counts[rn.lower()] > 1 else rn
+            if label not in _final_sp:
+                _final_sp.append(label)
+            if (label.lower(), "race") not in _existing_sb:
+                self.sb_cond.append({"Name": label, "Type": "race", "Source": rs, "Original": orig, "Condensed": _condense_hb(orig)})
+                _existing_sb.add((label.lower(), "race"))
+        self.species_list = sorted(_final_sp, key=lambda x: x.lower())
 
     def get_class_subchoices(self, choice_val):
 

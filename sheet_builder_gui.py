@@ -4330,7 +4330,7 @@ class PersonaSanctumApp(tk.Tk):
     def _species_granted_spells(self):
 
 
-        sp, sub, lvl = self.var_species.get(), self.var_species_sub.get(), self.var_level.get()
+        sp, sub, lvl = re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get()), self.var_species_sub.get(), self.var_level.get()
 
 
         table = {
@@ -4690,7 +4690,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        return {"condense_mode": self.var_condense.get(), "level": self.var_level.get(), "name": self.var_name.get().strip() or "Unnamed Persona", "class": self.var_class.get(), "subclass": self.var_subclass.get(), "species": f"{self.var_species.get()} ({self.var_species_sub.get()})" if self.var_species_sub.get() else self.var_species.get(), "background": bg_val, "scores": {ab: min(20, int(self.score_vars[ab].get()) + self._custom_bg_asi_bonuses().get(ab, 0)) for ab in ABILITY_INDEX}, "max_hp": self.var_hp.get(), "proficiencies": [cb for cb, v in self.prof_vars.items() if v.get()], "class_choices": [v.get().strip() for v in self.dynamic_choice_vars.values() if v.get().strip()] + [v.get().strip() for v in self.feat_vars.values() if v.get().strip()], "equipment": [it["one_line"] for it in self.equip_cart], "attunement": [v.get().strip() for v in self.attune_vars], "spells": list(dict.fromkeys(self._class_granted_spells() + list(self._class_subchoice_spells().keys()) + self._species_granted_spells() + self._feat_granted_spells() + list(self.selected_spells))), "appearance": self.txt_appear.get("1.0", "end").strip(), "backstory": self.txt_backstory.get("1.0", "end").strip(), "alignment": self.var_align_choice.get() if self.var_align_dd.get() else self.ent_align.get().strip(), "languages": self.txt_langs.get("1.0", "end").strip()}
+        return {"condense_mode": self.var_condense.get(), "level": self.var_level.get(), "name": self.var_name.get().strip() or "Unnamed Persona", "class": self.var_class.get(), "subclass": self.var_subclass.get(), "species": (lambda _s: f"{_s} ({self.var_species_sub.get()})" if self.var_species_sub.get() else _s)(re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get())), "background": bg_val, "scores": {ab: min(20, int(self.score_vars[ab].get()) + self._custom_bg_asi_bonuses().get(ab, 0)) for ab in ABILITY_INDEX}, "max_hp": self.var_hp.get(), "proficiencies": [cb for cb, v in self.prof_vars.items() if v.get()], "class_choices": [v.get().strip() for v in self.dynamic_choice_vars.values() if v.get().strip()] + [v.get().strip() for v in self.feat_vars.values() if v.get().strip()], "equipment": [it["one_line"] for it in self.equip_cart], "attunement": [v.get().strip() for v in self.attune_vars], "spells": list(dict.fromkeys(self._class_granted_spells() + list(self._class_subchoice_spells().keys()) + self._species_granted_spells() + self._feat_granted_spells() + list(self.selected_spells))), "appearance": self.txt_appear.get("1.0", "end").strip(), "backstory": self.txt_backstory.get("1.0", "end").strip(), "alignment": self.var_align_choice.get() if self.var_align_dd.get() else self.ent_align.get().strip(), "languages": self.txt_langs.get("1.0", "end").strip()}
 
 
 
