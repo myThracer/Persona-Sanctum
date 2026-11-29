@@ -1,7 +1,7 @@
 import json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, zipfile
 
 OWNER = "myThracer"
-REPO = "Persona_Sanctum"
+REPO = "Persona-Sanctum"
 BRANCH = "main"
 
 def _opener():
