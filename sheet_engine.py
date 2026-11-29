@@ -90,7 +90,8 @@ os.makedirs(PERSONAS_DIR, exist_ok=True)
 
 
 
-ALLOWED_SOURCES = {"XPHB", "XDMG", "XMM", "EFA", "FRHoF", "BGG", "PSX"}
+DEFAULT_2024_SOURCES = {"XPHB","XDMG","XMM","EFA","FRHoF","FRAiF","NF","BGG","PSX","ABH","LFL","RHW","AU","PL","WoW","HBTD","UtHftLH","ScoEE","DrDe","BQGT","HotB","AUD","XMtS"}
+ALLOWED_SOURCES = set(DEFAULT_2024_SOURCES)
 
 
 
@@ -884,19 +885,41 @@ def _engine_dir(*rel_parts):
     return os.path.join(SCRIPT_DIR, "shorthand_engine", *rel_parts)
 
 
+HOMEBREW_DIR = os.path.join(USER_ENGINE_DIR, "homebrew")
+def _load_homebrew_bundles():
+    if not os.path.isdir(HOMEBREW_DIR): return []
+    return [d for fn in sorted(os.listdir(HOMEBREW_DIR)) if fn.lower().endswith(".json") and isinstance(d := _read_json(os.path.join(HOMEBREW_DIR, fn)), dict) and "_meta" in d]
+
+def get_available_books():
+    b14, b24, seen = [], [], set()
+    for b in _read_json(_engine_path("reference_data", "data", "books.json")).get("book", []) + _read_json(_engine_path("reference_data", "data", "adventures.json")).get("adventure", []):
+        bid = (b.get("id") or b.get("source") or "").strip()
+        if bid and bid not in seen:
+            seen.add(bid); pub = str(b.get("published") or "")
+            (b24 if pub >= "2024-09-17" else b14).append({"id": bid, "abbr": bid, "name": b.get("name", bid), "published": pub, "is_homebrew": False})
+    for hb in _load_homebrew_bundles():
+        ed = str(hb.get("_meta", {}).get("edition", "")).lower()
+        for s in hb.get("_meta", {}).get("sources", []):
+            sid = (s.get("json") or "").strip()
+            if sid and sid not in seen:
+                seen.add(sid); ver = str(s.get("version") or "")
+                (b24 if (ed == "one" or ver >= "2024-09-17") else b14).append({"id": sid, "abbr": (s.get("abbreviation") or sid).strip(), "name": (s.get("full") or sid).strip(), "published": ver, "is_homebrew": True})
+    return sorted(b14, key=lambda x: x["name"].lower()), sorted(b24, key=lambda x: x["name"].lower())
+
 class PersonaDatabase:
 
 
 
 
 
-    def __init__(self):
-        self.class_features = _read_csv(_engine_path("output", "2024_class_features.csv"))
-        self.spells = _read_csv(_engine_path("output", "2024_spells.csv"))
+    def __init__(self, active_sources=None):
+        srcs = set(active_sources) if active_sources is not None else set(srcs)
+        self.class_features = [r for r in _read_csv(_engine_path("output", "2024_class_features.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
+        self.spells = [r for r in _read_csv(_engine_path("output", "2024_spells.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
         self.equip_1line = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "2024_equipment_1line.csv")) if r.get("Name")}
         self.feats_cond = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_feats_condensed.csv")) if r.get("Name")}
         self.items_cond = {r["Name"].strip(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_items_condensed.csv")) if r.get("Name")}
-        self.sb_cond = _read_csv(_engine_path("output", "Condensed", "2024_species_and_backgrounds_condensed.csv"))
+        self.sb_cond = [r for r in _read_csv(_engine_path("output", "Condensed", "2024_species_and_backgrounds_condensed.csv")) if not r.get("Source") or r.get("Source").strip() in srcs]
         self.feat_cond_by_name = {r["Name"].strip().lower(): r for r in _read_csv(_engine_path("output", "Condensed", "2024_features_condensed.csv")) if r.get("Name")}
         self.class_meta, self.subclasses_by_class, self.class_json_data = {}, {}, {}
 
@@ -946,7 +969,7 @@ class PersonaDatabase:
 
 
 
-                        if c.get("source") not in ALLOWED_SOURCES:
+                        if c.get("source") not in srcs:
 
 
 
@@ -1036,7 +1059,7 @@ class PersonaDatabase:
 
 
 
-                    subs = [sc["name"] for sc in data.get("subclass", []) if sc.get("source") in ALLOWED_SOURCES]
+                    subs = [sc["name"] for sc in data.get("subclass", []) if sc.get("source") in srcs]
 
 
 
@@ -1096,7 +1119,7 @@ class PersonaDatabase:
 
 
 
-            if b.get("source") in ALLOWED_SOURCES:
+            if b.get("source") in srcs:
 
 
 
@@ -1156,7 +1179,7 @@ class PersonaDatabase:
 
 
 
-            if ft.get("source") in ALLOWED_SOURCES:
+            if ft.get("source") in srcs:
 
 
 
@@ -1207,7 +1230,7 @@ class PersonaDatabase:
 
 
 
-            if o.get("source") in ALLOWED_SOURCES and o.get("name"):
+            if o.get("source") in srcs and o.get("name"):
 
 
 
@@ -1276,7 +1299,7 @@ class PersonaDatabase:
             for it in _read_json(_engine_path("reference_data", "data", fn)).get("baseitem" if "base" in fn else "item", []):
 
 
-                if it.get("source") not in ALLOWED_SOURCES or it.get("name", "").strip().lower() == "psychic blade":
+                if it.get("source") not in srcs or it.get("name", "").strip().lower() == "psychic blade":
 
 
                     continue
@@ -1475,6 +1498,7 @@ class PersonaDatabase:
 
 
         self.spell_classes = _read_json(_engine_path("reference_data", "data", "generated", "gendata-spell-source-lookup.json"))
+        self._ingest_homebrew_bundles(srcs)
 
 
 
@@ -1485,6 +1509,45 @@ class PersonaDatabase:
 
 
 
+
+    def _ingest_homebrew_bundles(self, srcs):
+        SCHOOL = {"A":"Abjuration","C":"Conjuration","D":"Divination","E":"Enchantment","V":"Evocation","I":"Illusion","N":"Necromancy","T":"Transmutation"}
+        CAT = {"O":"Origin Feat","G":"General Feat","FS":"Fighting Style Feat","EB":"Epic Boon Feat"}
+        for hb in _load_homebrew_bundles():
+            for sc in hb.get("subclass", []):
+                if sc.get("source") in srcs:
+                    cn, sn = sc.get("className","").strip(), sc.get("name","").strip()
+                    if cn and sn: self.subclasses_by_class[cn] = sorted(set(self.subclasses_by_class.get(cn,[]))|{sn})
+            for scf in hb.get("subclassFeature", []):
+                if scf.get("source") in srcs and (orig := flatten_entries(scf.get("entries",[]))):
+                    self.class_features.append({"Class":scf.get("className","").strip(),"Level":str(scf.get("level",3)),"Name":scf.get("name",""),"Type":"subclassFeature","Source":scf["source"],"Original":orig,"Condensed":orig})
+            for rc in hb.get("race", []):
+                if rc.get("source") in srcs and (rn := rc["name"].strip()) not in self.species_list:
+                    orig = flatten_entries(rc.get("entries",[])); self.species_list = sorted(set(self.species_list)|{rn})
+                    self.sb_cond.append({"Name":rn,"Type":"race","Source":rc["source"],"Original":orig,"Condensed":orig})
+            for bg in hb.get("background", []):
+                if bg.get("source") in srcs:
+                    bn, orig = bg["name"].strip(), flatten_entries(bg.get("entries",[]))
+                    self.bg_meta[bn] = {"feat":"","skills":[k.title() for sp in bg.get("skillProficiencies",[]) if isinstance(sp,dict) for k,v in sp.items() if v is True],"start_eq":[],"abilities":bg.get("ability",[])}
+                    if bn not in self.backgrounds_list: self.backgrounds_list = sorted(set(self.backgrounds_list)|{bn}); self.sb_cond.append({"Name":bn,"Type":"background","Source":bg["source"],"Original":orig,"Condensed":orig})
+            for ft in hb.get("feat", []):
+                if ft.get("source") in srcs and ft["name"] not in self.feat_lookup:
+                    has4 = any(isinstance(p,dict) and p.get("level",1)>=4 for p in ft.get("prerequisite",[]))
+                    tier = CAT.get(ft.get("category","G"), "General Feat" if has4 else "Origin Feat")
+                    orig = flatten_entries(ft.get("entries",[])); row = {"Name":ft["name"],"Original":orig,"Condensed":orig}
+                    self.feats_by_tier[tier].append(row); self.feat_lookup[ft["name"]] = row; self.feat_json_by_name[ft["name"]] = ft
+            for sp in hb.get("spell", []):
+                if sp.get("source") in srcs:
+                    sn, orig, t0 = sp["name"].strip(), flatten_entries(sp.get("entries",[])), (sp.get("time") or [{}])
+                    self.spell_lookup[sn] = {"Name":sn,"Level":str(sp.get("level",0)),"School":SCHOOL.get(sp.get("school",""),""),"Cast_Time":f"{t0.get('number',1)} {str(t0.get('unit','action')).title()}","Range":"","Source":sp["source"],"Original":orig,"Condensed":orig,"Spell_Notes_2Line":orig[:95]}
+                    cnames = [c.get("name") for c in (sp.get("classes",{}).get("fromClassList",[])+sp.get("classes",{}).get("fromClassListVariant",[])) if isinstance(c,dict) and c.get("name")]
+                    if cnames: self.spell_classes.setdefault(sp["source"].lower(),{}).setdefault(sn.lower(),{}).setdefault("class",{})["XPHB"] = {cn:True for cn in cnames}
+            for kn in ("baseitem","item"):
+                for it in hb.get(kn, []):
+                    if it.get("source") in srcs and it["name"] not in self.equipment_lookup:
+                        orig = flatten_entries(it.get("entries",[])); is_m = bool(it.get("rarity") and it.get("rarity") not in ("none","unknown")) or bool(it.get("wondrous"))
+                        rec = {"name":it["name"],"category":"Weapons" if it.get("weapon") else ("Wondrous Items" if is_m else "Adventuring Gear"),"tag":"[Drop]","is_magic":is_m,"rarity_rank":RARITY_ORDER.get(str(it.get("rarity","none")).lower(),1),"cost_gp":round(float(it.get("value",0))/100.0,2),"attune":bool(it.get("reqAttune")),"original":orig,"condensed":orig,"one_line":it["name"]}
+                        self.equipment_items.append(rec); self.equipment_lookup[it["name"]] = rec
 
     def get_class_subchoices(self, choice_val):
 
@@ -1816,7 +1879,7 @@ class PersonaDatabase:
             for obj in data.get(grp, []):
 
 
-                if obj.get("name") == target and obj.get("source") in ALLOWED_SOURCES:
+                if obj.get("name") == target and obj.get("source") in srcs:
 
 
                     for prog in obj.get("optionalfeatureProgression", []):
@@ -1852,7 +1915,7 @@ class PersonaDatabase:
         for cf in data.get("classFeature", []):
 
 
-            if cf.get("source") in ALLOWED_SOURCES and int(cf.get("level", 99)) <= level:
+            if cf.get("source") in srcs and int(cf.get("level", 99)) <= level:
 
 
                 self._extract_choice_nodes(cf, int(cf.get("level", 1)), results, ref_children)
@@ -1861,13 +1924,13 @@ class PersonaDatabase:
         if sub_name:
 
 
-            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in ALLOWED_SOURCES), sub_name)
+            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in srcs), sub_name)
 
 
             for scf in data.get("subclassFeature", []):
 
 
-                if scf.get("source") in ALLOWED_SOURCES and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
+                if scf.get("source") in srcs and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
 
 
                     self._extract_choice_nodes(scf, int(scf.get("level", 3)), results, ref_children)
@@ -1993,7 +2056,7 @@ class PersonaDatabase:
         for c in data.get("class", []):
 
 
-            if c.get("name") == cls_name and c.get("source") in ALLOWED_SOURCES:
+            if c.get("name") == cls_name and c.get("source") in srcs:
 
 
                 parse_add_spells(c.get("additionalSpells"))
@@ -2002,7 +2065,7 @@ class PersonaDatabase:
         for cf in data.get("classFeature", []):
 
 
-            if cf.get("source") in ALLOWED_SOURCES and int(cf.get("level", 99)) <= level:
+            if cf.get("source") in srcs and int(cf.get("level", 99)) <= level:
 
 
                 parse_add_spells(cf.get("additionalSpells"))
@@ -2011,13 +2074,13 @@ class PersonaDatabase:
         if sub_name:
 
 
-            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in ALLOWED_SOURCES), sub_name)
+            sc_short = next((sc.get("shortName", sub_name) for sc in data.get("subclass", []) if sc.get("name") == sub_name and sc.get("source") in srcs), sub_name)
 
 
             for sc in data.get("subclass", []):
 
 
-                if sc.get("name") == sub_name and sc.get("source") in ALLOWED_SOURCES:
+                if sc.get("name") == sub_name and sc.get("source") in srcs:
 
 
                     parse_add_spells(sc.get("additionalSpells"))
@@ -2026,7 +2089,7 @@ class PersonaDatabase:
             for scf in data.get("subclassFeature", []):
 
 
-                if scf.get("source") in ALLOWED_SOURCES and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
+                if scf.get("source") in srcs and int(scf.get("level", 99)) <= level and scf.get("subclassShortName") in (sc_short, sub_name):
 
 
                     parse_add_spells(scf.get("additionalSpells"))

@@ -394,7 +394,11 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.db = PersonaDatabase()
+        self.books_2014, self.books_2024 = get_available_books()
+        self.source_vars = {b["id"]: tk.BooleanVar(value=False) for b in self.books_2014}
+        for b in self.books_2024: self.source_vars[b["id"]] = tk.BooleanVar(value=(b["id"] in DEFAULT_2024_SOURCES or b.get("is_homebrew", False)))
+        self.var_all_2014, self.var_all_2024 = tk.BooleanVar(value=False), tk.BooleanVar(value=True)
+        self.db = PersonaDatabase(self._active_sources())
 
 
 
@@ -1105,9 +1109,13 @@ class PersonaSanctumApp(tk.Tk):
                     cfg["url"] = url.strip()
                     if resolved_sha: cfg["last_sha"] = resolved_sha
                     json.dump(cfg, open(cfg_file, "w", encoding="utf-8"), indent=2)
+                self._download_homebrew_bundles(json.load(open(cfg_file, "r", encoding="utf-8")) if os.path.isfile(cfg_file) else {})
                 def _done():
                     if prog and prog.winfo_exists(): prog.destroy()
-                    self.db = PersonaDatabase(); self.on_core_change()
+                    self.books_2014, self.books_2024 = get_available_books()
+                    for b in self.books_2014 + self.books_2024:
+                        if b["id"] not in self.source_vars: self.source_vars[b["id"]] = tk.BooleanVar(value=True)
+                    self._on_sources_changed()
                     if hasattr(self, "lbl_data_sync"): self.lbl_data_sync.configure(text="Data: Up to date")
                     if not silent: messagebox.showinfo("Data Updated", "Reference JSONs imported, condensed CSVs rebuilt, and database reloaded!", parent=self)
                 self.after(0, _done)
@@ -1305,13 +1313,61 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+    def _active_sources(self): return {sid for sid, v in self.source_vars.items() if v.get()}
+    def _on_toggle_all_edition(self, ed):
+        val = self.var_all_2014.get() if ed == "2014" else self.var_all_2024.get()
+        for b in (self.books_2014 if ed == "2014" else self.books_2024): self.source_vars[b["id"]].set(val)
+        self._on_sources_changed()
+    def _on_sources_changed(self):
+        if self.books_2014: self.var_all_2014.set(all(self.source_vars[b["id"]].get() for b in self.books_2014))
+        if self.books_2024: self.var_all_2024.set(all(self.source_vars[b["id"]].get() for b in self.books_2024))
+        active = self._active_sources()
+        if hasattr(self, "lbl_src_summary"): self.lbl_src_summary.configure(text=f"Active Sources: {len(active)} ({sum(1 for b in self.books_2014 if self.source_vars[b['id']].get())} 5.0e/2014, {sum(1 for b in self.books_2024 if self.source_vars[b['id']].get())} 5.5e/2024) — Newest printing supersedes older reprints.")
+        self.db = PersonaDatabase(active)
+        if hasattr(self, "cb_species"): self.cb_species.configure(values=self.db.species_list)
+        if hasattr(self, "cb_bg"): self.cb_bg.configure(values=["Custom Background (2024 DMG)"] + self.db.backgrounds_list)
+        if hasattr(self, "cb_class"): self.cb_class.configure(values=self.db.classes)
+        if hasattr(self, "feat_combos"):
+            for t, cb in self.feat_combos.items(): cb.configure(values=[""] + sorted(r["Name"] for r in self.db.feats_by_tier[t]))
+        if hasattr(self, "eq_combos"):
+            for c in self.eq_combos: self.refresh_eq_dropdown(c)
+        self.on_core_change()
+    def _build_tab0_sources(self):
+        root = ttk.Frame(self.tabs, padding=10); root.pack(fill="both", expand=True)
+        self.lbl_src_summary = ttk.Label(root, text="", font=("Segoe UI", 9, "bold")); self.lbl_src_summary.pack(anchor="w", pady=(0, 8))
+        panes = ttk.Frame(root); panes.pack(fill="both", expand=True)
+        for title, all_v, ed_k, blist in [("5.0e / 2014 Sources", self.var_all_2014, "2014", self.books_2014), ("5.5e / 2024 Sources", self.var_all_2024, "2024", self.books_2024)]:
+            box = ttk.LabelFrame(panes, text=title, padding=8); box.pack(side="left", fill="both", expand=True, padx=6)
+            ttk.Checkbutton(box, text=f"Select All {title} ({len(blist)})", variable=all_v, command=lambda e=ed_k: self._on_toggle_all_edition(e)).pack(anchor="w", pady=(0, 4))
+            ttk.Separator(box, orient="horizontal").pack(fill="x", pady=4)
+            cv = tk.Canvas(box, highlightthickness=0); sb = ttk.Scrollbar(box, orient="vertical", command=cv.yview)
+            inner = ttk.Frame(cv); inner.bind("<Configure>", lambda e, c=cv: c.configure(scrollregion=c.bbox("all")))
+            cv.create_window((0, 0), window=inner, anchor="nw"); cv.configure(yscrollcommand=sb.set)
+            cv.pack(side="left", fill="both", expand=True); sb.pack(side="right", fill="y")
+            for b in blist:
+                yr = b["published"][:4] if b["published"] else ""
+                ttk.Checkbutton(inner, text=f"[{b.get('abbr') or b['id']}] {b['name']}" + (f" ({yr})" if yr and yr not in b["name"] else ""), variable=self.source_vars[b["id"]], command=self._on_sources_changed).pack(anchor="w", pady=2)
+        self._on_sources_changed()
+    def _download_homebrew_bundles(self, cfg):
+        import shutil, ssl, urllib.parse, urllib.request
+        from pathlib import Path
+        from sheet_engine import PARENT_DIR
+        hb_dir = Path(PARENT_DIR) / "user_data" / "homebrew"; hb_dir.mkdir(parents=True, exist_ok=True)
+        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
+        for raw_u in (cfg.get("homebrew_urls") or ["https://githubusercontent.com"]):
+            u = raw_u.strip().split("?")
+            try:
+                fn = "".join(c if c.isalnum() or c in "._-" else "_" for c in urllib.parse.unquote(u.split("/")[-1])) or "homebrew.json"
+                with opener.open(urllib.request.Request(u, headers={"User-Agent": "PersonaSanctum"}), timeout=20) as r, open(hb_dir / fn, "wb") as o: shutil.copyfileobj(r, o)
+            except Exception: pass
+
     def _build_tab1(self):
 
 
 
 
 
-        left = ttk.Frame(self.tabs[0], padding=8)
+        left = ttk.Frame(self.tabs[1], padding=8)
 
 
 
@@ -1323,7 +1379,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        right = ttk.LabelFrame(self.tabs[0], text="Species, Background, Class & Choice Reference", padding=8)
+        right = ttk.LabelFrame(self.tabs[1], text="Species, Background, Class & Choice Reference", padding=8)
 
 
 
@@ -1713,7 +1769,7 @@ class PersonaSanctumApp(tk.Tk):
     def _build_tab2(self):
 
 
-        frm = ttk.Frame(self.tabs[1], padding=10)
+        frm = ttk.Frame(self.tabs[2], padding=10)
 
 
         frm.pack(fill="both", expand=True)
@@ -1875,7 +1931,7 @@ class PersonaSanctumApp(tk.Tk):
     def _build_tab3(self):
 
 
-        left, right = ttk.Frame(self.tabs[2], padding=8), ttk.LabelFrame(self.tabs[2], text="Feat Description", padding=8)
+        left, right = ttk.Frame(self.tabs[3], padding=8), ttk.LabelFrame(self.tabs[3], text="Feat Description", padding=8)
 
 
         left.pack(side="left", fill="both", expand=True)
@@ -1941,7 +1997,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        left, right = ttk.Frame(self.tabs[3], padding=8), ttk.Frame(self.tabs[3], padding=8)
+        left, right = ttk.Frame(self.tabs[4], padding=8), ttk.Frame(self.tabs[4], padding=8)
 
 
 
@@ -2193,7 +2249,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        left, right = ttk.Frame(self.tabs[4], padding=8), ttk.LabelFrame(self.tabs[4], text="Spell Description", padding=8)
+        left, right = ttk.Frame(self.tabs[5], padding=8), ttk.LabelFrame(self.tabs[5], text="Spell Description", padding=8)
 
 
 
@@ -2319,7 +2375,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        frm = ttk.Frame(self.tabs[5], padding=10)
+        frm = ttk.Frame(self.tabs[6], padding=10)
 
 
 
@@ -2451,7 +2507,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        top = ttk.Frame(self.tabs[6], padding=6)
+        top = ttk.Frame(self.tabs[7], padding=6)
 
 
 
@@ -2475,7 +2531,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.preview_canvas = tk.Canvas(self.tabs[6], bg="#2b2b2b")
+        self.preview_canvas = tk.Canvas(self.tabs[7], bg="#2b2b2b")
 
 
 
@@ -4749,7 +4805,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        self.nb.select(self.tabs[6])
+        self.nb.select(self.tabs[7])
 
 
 
