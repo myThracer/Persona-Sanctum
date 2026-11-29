@@ -1711,7 +1711,7 @@ class PersonaDatabase:
                 for ent in _read_json(_engine_path("reference_data", "data", fn)).get(top_k, []):
                     if isinstance(ent, dict):
                         en, es = (ent.get("name") or "").strip().lower(), (ent.get("source") or "").strip().lower()
-                        for im in ent.get("images", []):
+                        for im in (ent.get("images") or []):
                             href = im.get("href", {}) if isinstance(im, dict) else {}
                             if href.get("type") == "internal" and href.get("path"):
                                 fp = os.path.join(img_root, *href["path"].lstrip("/").split("/"))
@@ -1728,7 +1728,7 @@ class PersonaDatabase:
                             for ent in jd.get(top_k, []):
                                 if isinstance(ent, dict):
                                     en, es = (ent.get("name") or "").strip().lower(), (ent.get("source") or "").strip().lower()
-                                    for im in ent.get("images", []):
+                                    for im in (ent.get("images") or []):
                                         href = im.get("href", {}) if isinstance(im, dict) else {}
                                         if href.get("type") == "internal" and href.get("path"):
                                             fp = os.path.join(img_root, *href["path"].lstrip("/").split("/"))
