@@ -532,7 +532,20 @@ def strip_5etools(text):
     text = re.sub(r"\{@h\}", "Hit: ", text)
     text = re.sub(r"\{@dc\s+([^|}]+)(?:\|[^}]*)?\}", r"DC \1", text)
     text = re.sub(r"\{@hit\s+([+-]?\d+)\}", lambda m: m.group(1) if m.group(1).startswith(("+", "-")) else f"+{m.group(1)}", text)
-    text = re.sub(r"\{@[a-zA-Z]+\s+([^|}]+)(?:\|[^}]*)?\}", r"\1", text)
+    def _fmt_filter(m):
+        disp, _, filt = m.group(1).strip(), m.group(2), m.group(3)
+        if disp:
+            return disp
+        kv = dict(p.split("=", 1) for p in filt.split("|") if "=" in p)
+        rar = kv.get("rarity", "").replace(";", "/").title()
+        tps = [t.strip() for t in kv.get("type", "").split(";") if t.strip()]
+        inc = [t.title() for t in tps if not t.startswith("!")]
+        exc = [t[1:].title() for t in tps if t.startswith("!")]
+        base = f"Any {rar} {', '.join(inc) if inc else 'Magic Item'}".strip()
+        return f"{base} (excl. {', '.join(exc)})" if exc else base
+    text = re.sub(r"\{@filter\s*([^|}]*)\|([^|}]+)(?:\|([^}]*))?\}", _fmt_filter, text)
+    text = re.sub(r"\{@book\s+(\d+)\|([^|}]+)(?:\|[^}]*)?\}", r"Chapter \1: \2", text)
+    text = re.sub(r"\{@[a-zA-Z]+\s*([^|}]+)(?:\|[^}]*)?\}", r"\1", text)
     text = re.sub(r"\{@[a-zA-Z]+\}", "", text)
     return text
 
@@ -1342,7 +1355,7 @@ class PersonaDatabase:
 
 
 
-                tier = cat_map.get(ft.get("category", "G"), "General Feat")
+                tier = cat_map.get(str(ft.get("category", "G")).split(":").pop(0), "General Feat")
 
 
 
@@ -2424,6 +2437,17 @@ class PersonaDatabase:
                     self._extract_choice_nodes(scf, int(scf.get("level", 3)), results, ref_children)
 
 
+        if cls_name == "Artificer" and level >= 2 and not any("Replicate Magic Item" in r["label"] for r in results):
+            p2 = ["Alchemy Jug", "Bag of Holding", "Cap of Water Breathing", "Common Magic Item (excl. Potion, Scroll)", "Goggles of Night", "Manifold Tool", "Repeating Shot", "Returning Weapon", "Rope of Climbing", "Sending Stones", "Shield +1", "Wand of Magic Detection", "Wand of Secrets", "Wand of the War Mage +1", "Weapon +1", "Wraps of Unarmed Power, +1"]
+            p6 = ["Armor +1", "Boots of Elvenkind", "Boots of the Winding Path", "Cloak of Elvenkind", "Cloak of the Manta Ray", "Dazzling Weapon", "Eyes of Charming", "Eyes of Minute Seeing", "Gloves of Thievery", "Helm of Awareness", "Lantern of Revealing", "Mind Sharpener", "Necklace of Adaptation", "Pipes of Haunting", "Repulsion Shield", "Ring of Swimming", "Ring of Water Walking", "Sentinel Shield", "Spell-Refueling Ring", "Wand of Magic Missiles", "Wand of Web", "Weapon of Warning"]
+            p10 = ["Armor of Resistance", "Dagger of Venom", "Elven Chain", "Ring of Feather Falling", "Ring of Jumping", "Ring of Mind Shielding", "Shield, +2", "Uncommon Wondrous Item", "Wand of the War Mage, +2", "Weapon, +2", "Wraps of Unarmed Power, +2"]
+            p14 = ["Armor, +2", "Arrow-Catching Shield", "Flame Tongue", "Rare Wondrous Item", "Ring of Free Action", "Ring of Protection", "Ring of the Ram"]
+            unlocks = [(2, 4), (6, 1), (10, 1), (14, 1), (18, 1)]
+            pool = sorted(p2 + (p6 if level >= 6 else []) + (p10 if level >= 10 else []) + (p14 if level >= 14 else []))
+            for ulvl, cnt in unlocks:
+                if level >= ulvl:
+                    for idx in range(1, cnt + 1):
+                        results.append({"level": ulvl, "label": f"[Lvl {ulvl}] Replicate Magic Item Plan (#{idx})", "options": pool})
         seen, ordered = set(), []
 
 
@@ -2590,35 +2614,21 @@ class PersonaDatabase:
 
 
     def get_spells_for_class(self, cls_name, max_spell_lvl=9):
-
-
-        if not cls_name:
-
-
+        clean_cls = re.sub(r"\s*\[[^\]]+\]$", "", (cls_name or "")).strip()
+        if not clean_cls:
             return sorted(self.spell_lookup.keys())
-
-
         out = []
-
-
         for sp_name, row in self.spell_lookup.items():
-
-
             slvl = int(row.get("Level", "0")) if str(row.get("Level", "0")).isdigit() else 0
-
-
             if slvl <= max_spell_lvl:
-
-
-                cls_map = self.spell_classes.get(row.get("Source", "XPHB").lower(), {}).get(sp_name.lower(), {}).get("class", {}).get("XPHB", {})
-
-
-                if not cls_map or cls_name in cls_map:
-
-
+                src_k = row.get("Source", "XPHB").lower()
+                c_by_src = self.spell_classes.get(src_k, {}).get(sp_name.lower(), {}).get("class", {})
+                merged = {}
+                for m in c_by_src.values():
+                    if isinstance(m, dict):
+                        merged.update(m)
+                if not merged or clean_cls in merged:
                     out.append(sp_name)
-
-
         return sorted(out)
 
 

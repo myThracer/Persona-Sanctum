@@ -531,7 +531,7 @@ class PersonaSanctumApp(tk.Tk):
 
         self.score_vars = {ab: tk.IntVar(value=10) for ab in ABILITY_INDEX}
         for _ab_v in self.score_vars.values():
-            _ab_v.trace_add("write", lambda *a: self.refresh_final_scores() if hasattr(self, "refresh_final_scores") else None)
+            _ab_v.trace_add("write", lambda *a: (self._refresh_feat_dropdowns(), self.refresh_final_scores()) if hasattr(self, "refresh_final_scores") else None)
 
 
 
@@ -1640,9 +1640,10 @@ class PersonaSanctumApp(tk.Tk):
 
         self.lbl_ctool = ttk.Label(self.frm_custom_bg, text="Tool Prof:")
         self.lbl_ctool.grid(row=7, column=0, sticky="w")
+        self._all_custom_tools = list(tools_2024)
         self.cb_ctool = ttk.Combobox(self.frm_custom_bg, textvariable=self.var_custom_tool, values=tools_2024, state="readonly", width=22)
         self.cb_ctool.grid(row=7, column=1, sticky="w", padx=4, pady=1)
-        self.cb_ctool.bind("<<ComboboxSelected>>", lambda e: self.refresh_reference_pane())
+        self.cb_ctool.bind("<<ComboboxSelected>>", lambda e: (self._refresh_skill_dropdown_exclusions(), self.refresh_reference_pane()))
         self.frm_bg_profs = ttk.Frame(self.frm_custom_bg)
         self.frm_bg_profs.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(2, 0))
 
@@ -1869,100 +1870,64 @@ class PersonaSanctumApp(tk.Tk):
         ttk.Checkbutton(vit, text="Shield (+2)", variable=self.var_shield).pack(side="left", padx=6)
 
 
-        sk_frame = ttk.LabelFrame(frm, text="Saving Throws (Class-Locked) & Skills", padding=8)
-
-
+        sk_frame = ttk.LabelFrame(frm, text="Saving Throws (Class-Locked) & Skills (Sorted by Ability + Expertise)", padding=8)
         sk_frame.pack(fill="both", expand=True, pady=6)
-
-
         self.lbl_skill_rules = ttk.Label(sk_frame, text="Select Class & Background to highlight allowed skills.", font=("Segoe UI", 8, "italic"))
-
-
         self.lbl_skill_rules.grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
-
-
-        for idx, (sk_key, (_, cb_name)) in enumerate(SKILL_DEFS.items()):
-
-
-            r, c = divmod(idx, 4)
-
-
-            chk = ttk.Checkbutton(sk_frame, text=SKILL_LABELS[sk_key], variable=self.prof_vars[cb_name], command=self.refresh_reference_pane)
-
-
-            if cb_name in SAVE_CBS:
-
-
-                chk.configure(state="disabled")
-
-
-            chk.grid(row=r + 1, column=c, sticky="w", padx=8, pady=2)
-
-
+        self.exp_vars = {cb: tk.BooleanVar(value=False) for _, (_, cb) in SKILL_DEFS.items() if cb not in SAVE_CBS}
+        self.exp_checks = {}
+        saves_list = [(k, cb) for k, (_, cb) in SKILL_DEFS.items() if cb in SAVE_CBS]
+        ab_ord = {a: i for i, a in enumerate(("Str", "Dex", "Con", "Int", "Wis", "Cha"))}
+        skills_list = sorted([(k, cb) for k, (_, cb) in SKILL_DEFS.items() if cb not in SAVE_CBS], key=lambda item: (ab_ord.get(SKILL_LABELS[next(iter(item))].split("(")[-1].rstrip(")"), 9), SKILL_LABELS[next(iter(item))]))
+        for r_i, (sk_key, cb_name) in enumerate(saves_list):
+            chk = ttk.Checkbutton(sk_frame, text=SKILL_LABELS[sk_key], variable=self.prof_vars[cb_name], state="disabled")
+            chk.grid(row=r_i + 1, column=0, sticky="w", padx=(8, 16), pady=2)
             self.prof_checks[cb_name] = chk
+        for idx, (sk_key, cb_name) in enumerate(skills_list):
+            c_idx, r_i = divmod(idx, 6)
+            cell = ttk.Frame(sk_frame)
+            cell.grid(row=r_i + 1, column=c_idx + 1, sticky="w", padx=8, pady=2)
+            chk = ttk.Checkbutton(cell, text=SKILL_LABELS[sk_key], variable=self.prof_vars[cb_name], command=self._rebuild_expertise_dropdowns)
+            chk.pack(side="left")
+            echk = ttk.Checkbutton(cell, text="Exp", variable=self.exp_vars[cb_name], state="disabled")
+            echk.pack(side="left", padx=(4, 0))
+            self.prof_checks[cb_name] = chk
+            self.exp_checks[cb_name] = echk
 
 
 
 
 
     def _build_tab3(self):
-
-
-        left, right = ttk.Frame(self.tabs[3], padding=8), ttk.LabelFrame(self.tabs[3], text="Feat Description", padding=8)
-
-
+        t3 = next(it for idx, it in enumerate(self.tabs) if idx == 3)
+        left, right = ttk.Frame(t3, padding=8), ttk.LabelFrame(t3, text="Feat Description", padding=8)
         left.pack(side="left", fill="both", expand=True)
-
-
         right.pack(side="right", fill="both", expand=True, padx=6, pady=6)
-
-
         self.txt_feat_desc = scrolledtext.ScrolledText(right, wrap="word", font=("Segoe UI", 9))
-
-
         self.txt_feat_desc.pack(fill="both", expand=True)
-
-
-        ft_frame = ttk.LabelFrame(left, text="Feats by Tier & Unlock Progression", padding=8)
-
-
-        ft_frame.pack(fill="x", pady=6)
-
-
-        self.feat_vars, self.feat_combos, self.feat_tier_lbls, self.feat_choice_vars = {}, {}, {}, {}
-
-
+        self.ft_frame = ttk.LabelFrame(left, text="Add Feats by Tier & Unlock Progression", padding=8)
+        self.ft_frame.pack(fill="x", pady=4)
+        self.feat_vars, self.feat_combos, self.feat_btns, self.feat_tier_lbls = {}, {}, {}, {}
+        self.selected_feats, self.feat_choice_vars, self._feat_skill_combos = [], {}, []
         for r_idx, tier in enumerate(("Origin Feat", "General Feat", "Fighting Style Feat", "Epic Boon Feat")):
-
-
-            lbl = ttk.Label(ft_frame, text=f"{tier}:", width=26)
-
-
-            lbl.grid(row=r_idx, column=0, sticky="w", pady=5)
-
-
-            self.feat_tier_lbls[tier], v = lbl, tk.StringVar()
-
-
-            self.feat_vars[tier] = v
-
-
-            cb = ttk.Combobox(ft_frame, textvariable=v, values=[""] + sorted(r["Name"] for r in self.db.feats_by_tier[tier]), state="readonly", width=32)
-
-
-            cb.grid(row=r_idx, column=1, sticky="w", padx=6, pady=5)
-
-
-            cb.bind("<<ComboboxSelected>>", lambda e, t=tier: self.on_feat_selected(t))
-
-
-            self.feat_combos[tier] = cb
-
-
+            lbl = ttk.Label(self.ft_frame, text=f"{tier}:", width=30)
+            lbl.grid(row=r_idx, column=0, sticky="w", pady=3)
+            v = tk.StringVar()
+            self.feat_tier_lbls[tier], self.feat_vars[tier] = lbl, v
+            cb = ttk.Combobox(self.ft_frame, textvariable=v, values=[""], state="readonly", width=28)
+            cb.grid(row=r_idx, column=1, sticky="w", padx=4, pady=3)
+            cb.bind("<<ComboboxSelected>>", lambda e, t=tier: self.show_feat_desc(self.feat_vars[t].get()))
+            btn = ttk.Button(self.ft_frame, text="+ Add", width=7, command=lambda t=tier: self.add_feat(t))
+            btn.grid(row=r_idx, column=2, padx=2, pady=3)
+            self.feat_combos[tier], self.feat_btns[tier] = cb, btn
+        sel_box = ttk.LabelFrame(left, text="Selected & Granted Feats", padding=6)
+        sel_box.pack(fill="x", pady=4)
+        self.lst_feats = tk.Listbox(sel_box, height=5)
+        self.lst_feats.pack(fill="x", expand=True)
+        self.lst_feats.bind("<<ListboxSelect>>", lambda e: self.on_feat_list_select())
+        ttk.Button(sel_box, text="Remove Selected Feat", command=self.remove_feat).pack(anchor="e", pady=(4, 0))
         self.frm_feat_choices = ttk.LabelFrame(left, text="Feat Choices (Ability Increases, Spells & Skills)", padding=8)
-
-
-        self.frm_feat_choices.pack(fill="both", expand=True, pady=6)
+        self.frm_feat_choices.pack(fill="both", expand=True, pady=4)
 
 
 
@@ -2281,54 +2246,27 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        add_box = ttk.LabelFrame(left, text="Add Prepared / Known Spell (Filtered by Class & Level)", padding=6)
-
-
-
-
-
+        add_box = ttk.LabelFrame(left, text="Add Prepared / Known Spells (By Spell Level)", padding=6)
         add_box.pack(fill="both", expand=True, pady=4)
-
-
-
-
-
-        self.cb_spell = ttk.Combobox(add_box, state="readonly", width=38)
-
-
-
-
-
-        self.cb_spell.pack(anchor="w", pady=3)
-
-
-
-
-
-        self.cb_spell.bind("<<ComboboxSelected>>", lambda e: self.show_spell_desc(self.cb_spell.get()))
-
-
-
-
-
-        ttk.Button(add_box, text="Add Spell to Sheet", command=self.add_spell).pack(anchor="w", pady=2)
-
-
-
-
-
-        self.lst_spells = tk.Listbox(add_box, height=14)
-
-
-
-
-
+        self.lbl_spell_caps = ttk.Label(add_box, text="Cantrips: 0 / 0 | Prepared Spells: 0 / 0", font=("Segoe UI", 9, "bold"))
+        self.lbl_spell_caps.pack(anchor="w", pady=(0, 4))
+        lvl_grid = ttk.Frame(add_box)
+        lvl_grid.pack(fill="x", pady=2)
+        self.spell_lvl_cbs, self.spell_lvl_btns = {}, {}
+        for sl in range(10):
+            r, c = divmod(sl, 2)
+            cell = ttk.Frame(lvl_grid)
+            cell.grid(row=r, column=c, sticky="ew", padx=(0, 8), pady=2)
+            lvl_grid.columnconfigure(c, weight=1)
+            ttk.Label(cell, text=("Cantrip:" if sl == 0 else f"Lvl {sl}:"), width=7).pack(side="left")
+            cb = ttk.Combobox(cell, state="readonly", width=22)
+            cb.pack(side="left", fill="x", expand=True, padx=(2, 3))
+            cb.bind("<<ComboboxSelected>>", lambda e, s_lvl=sl: self.show_spell_desc(self.spell_lvl_cbs[s_lvl].get()))
+            btn = ttk.Button(cell, text="+", width=3, command=lambda s_lvl=sl: self.add_spell(s_lvl))
+            btn.pack(side="left")
+            self.spell_lvl_cbs[sl], self.spell_lvl_btns[sl] = cb, btn
+        self.lst_spells = tk.Listbox(add_box, height=11)
         self.lst_spells.pack(fill="both", expand=True, pady=4)
-
-
-
-
-
         self.lst_spells.bind("<<ListboxSelect>>", lambda e: self.on_spell_list_select())
 
 
@@ -2691,6 +2629,10 @@ class PersonaSanctumApp(tk.Tk):
                 ref_parts.append(f"=== {lbl}: {val} ===\n{pbody}\n")
 
 
+        for _, fn, _, fsrc, _ in self._all_active_feat_entries():
+            frow = self.db.get_choice_row(fn)
+            if frow:
+                ref_parts.append(f"=== Feat ({fsrc}): {fn} ===\n{format_reference_text(frow, cmode)}\n")
         for ws_sb in self.get_wildshape_statblocks():
             ref_parts.append(ws_sb)
         self.txt_ref.delete("1.0", "end")
@@ -2834,7 +2776,7 @@ class PersonaSanctumApp(tk.Tk):
         choices = {v.get().strip().lower() for v in self.dynamic_choice_vars.values() if v.get().strip()}
 
 
-        feats = {v.get().strip().lower() for v in getattr(self, "feat_vars", {}).values() if v.get().strip()}
+        feats = {v.get().strip().lower() for _, fn, _, _, _ in self._all_active_feat_entries() for v in (tk.StringVar(value=fn),) if v.get().strip()}
 
 
         sub = self.var_subclass.get().lower()
@@ -2936,7 +2878,8 @@ class PersonaSanctumApp(tk.Tk):
             bonus = asi_b.get(ab, 0)
 
 
-            final = min(20, base + bonus)
+            has_eb_asi = any(fk.startswith("sel_") and next((t for sid, _, t, _, _ in self._all_active_feat_entries() if sid == fk.split("::", 1)[0]), "") == "Epic Boon Feat" and "::asi_" in fk and v.get() == ab for fk, v in getattr(self, "feat_choice_vars", {}).items())
+            final = min(30 if has_eb_asi else 20, base + bonus)
 
 
             mod = (final - 10) // 2
@@ -3004,6 +2947,7 @@ class PersonaSanctumApp(tk.Tk):
             self.var_custom_asi3.set(next(x for x in ab_list if x not in (a1, a2)))
 
 
+        self._refresh_feat_dropdowns()
         self.refresh_reference_pane()
         self.refresh_final_scores()
 
@@ -3014,11 +2958,7 @@ class PersonaSanctumApp(tk.Tk):
         s1 = self.var_custom_sk1.get()
         if self.var_custom_sk2.get() == s1:
             self.var_custom_sk2.set(next(x for x in all_sk if x != s1))
-        for sk in (self.var_custom_sk1.get(), self.var_custom_sk2.get()):
-            cb = SKILL_NAME_TO_CB.get(sk.lower())
-            if cb and cb in self.prof_vars:
-                self.prof_vars[cb].set(True)
-        self.refresh_reference_pane()
+        self._on_species_bg_prof_selected()
 
 
 
@@ -3073,61 +3013,10 @@ class PersonaSanctumApp(tk.Tk):
 
 
     def sync_origin_feat(self):
-
-
-        raw = self.var_custom_feat.get() if self.var_bg.get() == "Custom Background (2024 DMG)" else self.db.bg_meta.get(self.var_bg.get(), {}).get("feat", "")
-
-
-        pre_sl = ""
-
-
-        if ";" in raw:
-
-
-            parts = [p.strip() for p in raw.split(";", 1)]
-
-
-            raw, pre_sl = parts[0], parts[1]
-
-
-        feat = raw
-
-
-        if raw and raw not in self.db.feat_lookup:
-
-
-            cand = f"{raw} ({pre_sl})" if pre_sl else raw
-
-
-            feat = next((k for k in self.db.feat_lookup if k.lower() in (cand.lower(), raw.lower()) or k.lower().startswith(raw.lower() + " (")), raw)
-
-
-        if feat:
-
-
-            self.feat_vars["Origin Feat"].set(feat)
-
-
+        for i, (_, _, pre_sl) in enumerate(self._granted_origin_feats()):
             if pre_sl and hasattr(self, "feat_choice_vars"):
-
-
-                self.feat_choice_vars["Origin Feat::spell_list"] = tk.StringVar(value=pre_sl)
-
-
-        self._refresh_feat_dropdowns()
-        self.show_feat_desc(self.feat_vars["Origin Feat"].get())
-        self.rebuild_feat_choices()
-
-
-
-
-
-
-
-
-
-
-
+                self.feat_choice_vars[f"orig_{i}::spell_list"] = tk.StringVar(value=pre_sl)
+        self._rebuild_feat_slots()
     def _calc_hp_params(self):
         cls_raw = self.var_class.get()
         cls_clean = re.sub(r"\s*\([^)]+\)$", "", cls_raw).strip()
@@ -3141,7 +3030,7 @@ class PersonaSanctumApp(tk.Tk):
         con_score = min(20, base_con + int(self._custom_bg_asi_bonuses().get("Constitution", 0)))
         con_mod = (con_score - 10) // 2
         bonus_per_lvl = 0
-        chosen_feats = " ".join(v.get().strip().lower() for v in getattr(self, "feat_vars", {}).values() if v.get().strip())
+        chosen_feats = " ".join(v.get().strip().lower() for _, fn, _, _, _ in self._all_active_feat_entries() for v in (tk.StringVar(value=fn),) if v.get().strip())
         if "tough" in chosen_feats:
             bonus_per_lvl += 2
         if "dwarf" in self.var_species.get().lower():
@@ -3205,20 +3094,112 @@ class PersonaSanctumApp(tk.Tk):
         clean_k = re.sub(r"\s*\[[^\]]+\]$", "", sp_label).strip().lower()
         return self.db.species_meta.get((clean_k, src_k)) or self.db.species_meta.get((clean_k, ""), {})
 
-    def _on_species_bg_prof_selected(self):
-        cur_skills = set()
-        for v in list(self.species_prof_vars.values()) + list(self.bg_prof_vars.values()) + list(self.class_prof_vars.values()):
+    def _expertise_cap(self):
+        cls_n = re.sub(r"\s*\[[^\]]+\]$", "", self.var_class.get()).strip()
+        lvl = max(1, min(20, int(self.var_level.get() or 1)))
+        cap = (2 if lvl >= 1 else 0) + (2 if lvl >= 6 else 0) if cls_n == "Rogue" else ((2 if lvl >= 2 else 0) + (2 if lvl >= 9 else 0) if cls_n == "Bard" else ((1 if lvl >= 2 else 0) + (2 if lvl >= 9 else 0) if cls_n == "Ranger" else 0))
+        if any("skill expert" in v.get().strip().lower() for _, fn, _, _, _ in self._all_active_feat_entries() for v in (tk.StringVar(value=fn),)): cap += 1
+        return cap
+
+    def _on_expertise_selected(self):
+        if not hasattr(self, "exp_vars"): return
+        prof_names = sorted(SKILL_LABELS[k].split(" (", 1)[0] for k, (_, cb) in SKILL_DEFS.items() if cb not in SAVE_CBS and self.prof_vars[cb].get())
+        prof_low = {p.lower() for p in prof_names}
+        chosen = []
+        for v in getattr(self, "expertise_vars", {}).values():
             val = v.get().strip()
-            if val and val.lower() in SKILL_NAME_TO_CB:
-                cur_skills.add(val.lower())
+            if val and val.lower() not in prof_low: v.set(""); val = ""
+            chosen.append(val)
+        for idx, (cb_w, _) in enumerate(getattr(self, "_expertise_combos", [])):
+            if not cb_w.winfo_exists(): continue
+            others = {chosen[j].lower() for j in range(len(chosen)) if j != idx and chosen[j]}
+            cb_w.configure(values=[""] + [p for p in prof_names if p.lower() not in others or p.lower() == chosen[idx].lower()])
+        act = {c.lower() for c in chosen if c}
+        for cb, ev in self.exp_vars.items():
+            t = next((SKILL_LABELS[k].split(" (", 1)[0].lower() for k, (_, c) in SKILL_DEFS.items() if c == cb), "")
+            ev.set(t in act and self.prof_vars[cb].get())
+        if hasattr(self, "lbl_skill_rules") and getattr(self, "_base_skill_rule_txt", ""):
+            cap = self._expertise_cap()
+            self.lbl_skill_rules.configure(text=f"{self._base_skill_rule_txt} | Expertise: {len(act)} / {cap}" if cap else self._base_skill_rule_txt)
+        self.refresh_reference_pane()
+
+    def _rebuild_expertise_dropdowns(self):
+        if not hasattr(self, "frm_class_profs") or not self.frm_class_profs.winfo_exists(): return
+        prev = {k: v.get() for k, v in getattr(self, "expertise_vars", {}).items()}
+        for w in getattr(self, "_expertise_widgets", []):
+            if w.winfo_exists(): w.destroy()
+        self._expertise_widgets, self._expertise_combos, self.expertise_vars = [], [], {}
+        for i in range(self._expertise_cap()):
+            k, v = f"exp_{i}", tk.StringVar(value=prev.get(f"exp_{i}", ""))
+            self.expertise_vars[k] = v
+            lbl = ttk.Label(self.frm_class_profs, text=f"Expertise {i + 1}:")
+            lbl.grid(row=50 + i, column=0, sticky="w", pady=2)
+            cb = ttk.Combobox(self.frm_class_profs, textvariable=v, values=[""], state="readonly", width=22)
+            cb.grid(row=50 + i, column=1, sticky="w", padx=4, pady=2)
+            cb.bind("<<ComboboxSelected>>", lambda e: self._on_expertise_selected())
+            self._expertise_widgets.extend([lbl, cb]); self._expertise_combos.append((cb, v))
+        self._on_expertise_selected()
+
+    def _norm_tool(self, t):
+        s = re.sub(r"^(?:gaming set|musical instrument)\s*\(([^)]+)\)$", r"\1", (t or "").strip(), flags=re.IGNORECASE)
+        return re.sub(r"\s+set$", "", s, flags=re.IGNORECASE).strip().lower()
+
+    def _refresh_skill_dropdown_exclusions(self):
+        fixed_sk = {sk.strip().lower() for sk in self._get_species_meta(self.var_species.get()).get("skills", [])}
+        fixed_tl = {self._norm_tool(tl) for tl in self._get_species_meta(self.var_species.get()).get("tools", [])}
+        bg_cur = self.var_bg.get()
+        if bg_cur and bg_cur != "Custom Background (2024 DMG)":
+            bmeta = self.db.bg_meta.get(bg_cur) or self.db.bg_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", bg_cur).strip(), {})
+            fixed_sk.update(sk.strip().lower() for sk in bmeta.get("skills", []))
+            fixed_tl.update(self._norm_tool(tl) for tl in bmeta.get("tools", []))
+        cmeta = self.db.class_meta.get(self.var_class.get(), {})
+        fixed_sk.update(sk.strip().lower() for sk in cmeta.get("fixed_skills", []))
+        fixed_tl.update(self._norm_tool(tl) for tl in cmeta.get("tools", []))
+
+        dd = []
+        if bg_cur == "Custom Background (2024 DMG)" and hasattr(self, "cb_csk1"):
+            all_sk = sorted(k.title() for k in SKILL_NAME_TO_CB)
+            dd.extend([(self.cb_csk1, self.var_custom_sk1, all_sk, False), (self.cb_csk2, self.var_custom_sk2, all_sk, False)])
+        for cb, var, opts in getattr(self, "_skill_choice_combos", []):
+            if cb.winfo_exists(): dd.append((cb, var, opts, True))
+        for cb, var, opts in getattr(self, "_feat_skill_combos", []):
+            if cb.winfo_exists(): dd.append((cb, var, opts, False))
+        chosen = [v.get().strip().lower() for _, v, _, _ in dd]
+        for i, (cb, v, opts, blank) in enumerate(dd):
+            others = fixed_sk | {chosen[j] for j in range(len(dd)) if j != i and chosen[j]}
+            cur = v.get().strip()
+            flt = [o for o in opts if o.strip().lower() not in others or o.strip().lower() == cur.lower()]
+            vals = ([""] + flt) if blank else flt
+            cb.configure(values=vals); cb._full_values = vals
+
+        tdd = []
+        if bg_cur == "Custom Background (2024 DMG)" and hasattr(self, "cb_ctool"):
+            tdd.append((self.cb_ctool, self.var_custom_tool, getattr(self, "_all_custom_tools", list(self.cb_ctool.cget("values"))), False))
+        for cb, var, opts in getattr(self, "_tool_choice_combos", []):
+            if cb.winfo_exists(): tdd.append((cb, var, opts, True))
+        t_chosen = [self._norm_tool(v.get()) for _, v, _, _ in tdd]
+        for i, (cb, v, opts, blank) in enumerate(tdd):
+            others = fixed_tl | {t_chosen[j] for j in range(len(tdd)) if j != i and t_chosen[j]}
+            cur = self._norm_tool(v.get())
+            flt = [o for o in opts if self._norm_tool(o) not in others or self._norm_tool(o) == cur]
+            vals = ([""] + flt) if blank else flt
+            cb.configure(values=vals); cb._full_values = vals
+    def _on_species_bg_prof_selected(self):
+        cur_skills = {v.get().strip().lower() for v in list(self.species_prof_vars.values()) + list(self.bg_prof_vars.values()) + list(self.class_prof_vars.values()) if v.get().strip().lower() in SKILL_NAME_TO_CB}
+        if self.var_bg.get() == "Custom Background (2024 DMG)":
+            cur_skills.update(sk.strip().lower() for sk in (self.var_custom_sk1.get(), self.var_custom_sk2.get()) if sk and sk.strip().lower() in SKILL_NAME_TO_CB)
         for old_sk in self._prev_dropdown_skills - cur_skills:
             self.prof_vars[SKILL_NAME_TO_CB[old_sk]].set(False)
         for new_sk in cur_skills:
             self.prof_vars[SKILL_NAME_TO_CB[new_sk]].set(True)
         self._prev_dropdown_skills = cur_skills
-        self.refresh_reference_pane()
+        self._refresh_skill_dropdown_exclusions()
+        self._rebuild_expertise_dropdowns()
 
     def _rebuild_species_bg_prof_widgets(self):
+        for cb in SKILL_NAME_TO_CB.values():
+            if cb not in SAVE_CBS: self.prof_vars[cb].set(False)
+        self._prev_dropdown_skills, self._skill_choice_combos, self._tool_choice_combos = set(), [], []
         prev_sp = {k: v.get() for k, v in self.species_prof_vars.items()}
         for w in self.frm_species_profs.winfo_children():
             w.destroy()
@@ -3240,6 +3221,8 @@ class PersonaSanctumApp(tk.Tk):
             cb = ttk.Combobox(self.frm_species_profs, textvariable=v, values=opts, state="readonly", width=22)
             cb.grid(row=r_i, column=1, sticky="w", padx=4, pady=2)
             cb.bind("<<ComboboxSelected>>", lambda e: self._on_species_bg_prof_selected())
+            if k.startswith(("sp_sk_", "bg_sk_", "cl_sk_")): self._skill_choice_combos.append((cb, v, ch["options"]))
+            elif k.startswith(("sp_tl_", "bg_tl_", "cl_tl_")): self._tool_choice_combos.append((cb, v, ch["options"]))
 
         prev_bg = {k: v.get() for k, v in self.bg_prof_vars.items()}
         for w in self.frm_bg_profs.winfo_children():
@@ -3261,6 +3244,8 @@ class PersonaSanctumApp(tk.Tk):
                 cb = ttk.Combobox(self.frm_bg_profs, textvariable=v, values=opts, state="readonly", width=22)
                 cb.grid(row=r_i, column=1, sticky="w", padx=4, pady=2)
                 cb.bind("<<ComboboxSelected>>", lambda e: self._on_species_bg_prof_selected())
+                if k.startswith(("sp_sk_", "bg_sk_", "cl_sk_")): self._skill_choice_combos.append((cb, v, ch["options"]))
+                elif k.startswith(("sp_tl_", "bg_tl_", "cl_tl_")): self._tool_choice_combos.append((cb, v, ch["options"]))
         else:
             self.frm_bg_profs.grid_remove()
         prev_cl = {k: v.get() for k, v in self.class_prof_vars.items()}
@@ -3284,6 +3269,8 @@ class PersonaSanctumApp(tk.Tk):
             cb = ttk.Combobox(self.frm_class_profs, textvariable=v, values=opts, state="readonly", width=22)
             cb.grid(row=r_i, column=1, sticky="w", padx=4, pady=2)
             cb.bind("<<ComboboxSelected>>", lambda e: self._on_species_bg_prof_selected())
+            if k.startswith(("sp_sk_", "bg_sk_", "cl_sk_")): self._skill_choice_combos.append((cb, v, ch["options"]))
+            elif k.startswith(("sp_tl_", "bg_tl_", "cl_tl_")): self._tool_choice_combos.append((cb, v, ch["options"]))
         self._on_species_bg_prof_selected()
 
     def on_core_change(self, reset_choices=False):
@@ -3370,31 +3357,14 @@ class PersonaSanctumApp(tk.Tk):
 
 
         bg_sk_txt = f"{self.var_custom_sk1.get()}, {self.var_custom_sk2.get()}" if self.var_bg.get() == "Custom Background (2024 DMG)" else (", ".join(bmeta.get("skills", [])) or "None")
-        self.lbl_skill_rules.configure(text=f"Choose {cmeta.get('skill_count', 2)} from: {', '.join(cmeta.get('skill_pool', [])) or 'Any'} | BG Skills: {bg_sk_txt}")
+        self._base_skill_rule_txt = f"Choose {cmeta.get('skill_count', 2)} from: {', '.join(cmeta.get('skill_pool', [])) or 'Any'} | BG Skills: {bg_sk_txt}"
+        self._rebuild_expertise_dropdowns()
 
 
 
 
 
-        self.feat_tier_lbls["Origin Feat"].configure(text="Origin Feat (Unlocked):")
-
-
-
-
-
-        self.feat_tier_lbls["General Feat"].configure(text="General Feat (Unlocked):" if lvl >= 4 else "General Feat (Unlocks Lvl 4):")
-
-
-
-
-
-        self.feat_tier_lbls["Fighting Style Feat"].configure(text="Fighting Style (Unlocked):" if cls_name in ("Fighter", "Paladin", "Ranger") else "Fighting Style (Class Req):")
-
-
-
-
-
-        self.feat_tier_lbls["Epic Boon Feat"].configure(text="Epic Boon (Unlocked):" if lvl >= 19 else "Epic Boon (Unlocks Lvl 19):")
+        self._rebuild_feat_slots()
 
 
 
@@ -3411,7 +3381,7 @@ class PersonaSanctumApp(tk.Tk):
             lbl_s.grid(row=3, column=0, sticky="w", pady=3)
             cb_sub = ttk.Combobox(col1_parent, textvariable=self.var_species_sub, values=opts or sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]), state="readonly", width=24)
             cb_sub.grid(row=3, column=1, sticky="w", pady=3)
-            cb_sub.bind("<<ComboboxSelected>>", lambda e: (self._refresh_feat_dropdowns(), self.refresh_reference_pane()))
+            cb_sub.bind("<<ComboboxSelected>>", lambda e: (self._rebuild_feat_slots(), self.refresh_reference_pane()))
             self.species_sub_widgets = [lbl_s, cb_sub]
 
 
@@ -3597,18 +3567,9 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        sp_vals = self.db.get_spells_for_class(cls_name, max_sp)
-
-
-
-
-
-        self.cb_spell.configure(values=sp_vals)
-
-
-
-
-
+        excl_sp = self._always_prepared_granted_spells()
+        sp_vals = [s for s in self.db.get_spells_for_class(cls_name, max_sp) if s not in excl_sp]
+        self.refresh_spell_list_ui()
         self.lbl_auto_spells.configure(text=f"Showing {len(sp_vals)} {cls_name or 'All'} spells up to Spell Level {max_sp}.")
 
 
@@ -3778,6 +3739,7 @@ class PersonaSanctumApp(tk.Tk):
             cur = self.assign_vars[ab].get()
             avail = [""] + [lbl for lbl in labels if lbl not in taken or lbl == cur]
             self.assign_combos[ab].configure(values=avail)
+        self._refresh_feat_dropdowns()
         self.refresh_final_scores()
 
 
@@ -3856,28 +3818,134 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-    def _refresh_feat_dropdowns(self):
-        if not hasattr(self, "feat_combos"):
-            return
-        rep = getattr(self.db, "repeatable_feats", set())
-        chosen = {v.get().strip() for v in self.feat_vars.values() if v.get().strip()}
-        if self.var_bg.get() == "Custom Background (2024 DMG)" and self.var_custom_feat.get().strip():
-            chosen.add(self.var_custom_feat.get().strip())
+    def _feat_tier_caps(self):
+        cls_n = re.sub(r"\s*\[[^\]]+\]$", "", self.var_class.get()).strip()
+        sub_n = self.var_subclass.get().lower()
+        lvl = max(1, min(20, int(self.var_level.get() or 1)))
+        gen_m = list((4, 8, 12, 16)) + (list((6, 14)) if cls_n == "Fighter" else (list((10,)) if cls_n == "Rogue" else list()))
+        gen_cap = sum(1 for m in gen_m if lvl >= m)
+        fs_cap = (2 if ("champion" in sub_n and lvl >= 7) else 1) if (cls_n == "Fighter" and lvl >= 1) else (1 if (cls_n in ("Paladin", "Ranger") and lvl >= 2) else 0)
+        return {"Origin Feat": max(1, gen_cap), "General Feat": gen_cap, "Fighting Style Feat": fs_cap, "Epic Boon Feat": 1 if lvl >= 19 else 0}
+
+    def _granted_origin_feats(self):
+        out, bg_cur = [], self.var_bg.get()
+        if bg_cur == "Custom Background (2024 DMG)":
+            raw, src = self.var_custom_feat.get().strip(), "Custom Background"
+        else:
+            raw = (self.db.bg_meta.get(bg_cur) or self.db.bg_meta.get(re.sub(r"\s*\[[^\]]+\]$", "", bg_cur).strip(), {})).get("feat", "").strip()
+            src = f"Background: {bg_cur}" if bg_cur else "Background"
+        if raw:
+            base = raw.split(";", 1).pop(0).strip()
+            cand = f"{base} ({raw.split(';', 1).pop(-1).strip()})" if ";" in raw else base
+            fn = next((k for k in self.db.feat_lookup if k.lower() in (cand.lower(), base.lower()) or k.lower().startswith(base.lower() + " (")), base)
+            out.append((fn, src, raw.split(";", 1).pop(-1).strip() if ";" in raw else ""))
         if re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get()).strip() == "Human" and self.var_species_sub.get().strip():
-            chosen.add(self.var_species_sub.get().strip())
+            out.append((self.var_species_sub.get().strip(), "Human: Versatile", ""))
+        return out
+
+    def _all_active_feat_entries(self):
+        entries = [(f"orig_{i}", fn, "Origin Feat", src, True) for i, (fn, src, _) in enumerate(self._granted_origin_feats())]
+        for i, item in enumerate(getattr(self, "selected_feats", [])):
+            entries.append((f"sel_{i}", item["name"], item["tier"], item["tier"], False))
+        return entries
+
+    def _feat_prereq_ok(self, fname):
+        prereqs = self.db.feat_json_by_name.get(fname, {}).get("prerequisite") or []
+        if not prereqs: return True
+        cls_n = re.sub(r"\s*\[[^\]]+\]$", "", self.var_class.get()).strip()
+        sub_n, lvl = self.var_subclass.get().lower(), max(1, min(20, int(self.var_level.get() or 1)))
+        ab_map = {"str": "Strength", "dex": "Dexterity", "con": "Constitution", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma"}
+        scores = {ab: min(30, int(self.score_vars[ab].get() or 10) + self._custom_bg_asi_bonuses().get(ab, 0) + self._feat_asi_bonuses().get(ab, 0)) for ab in ABILITY_INDEX}
+        arm_p, _ = self._get_equipment_proficiencies()
+        wep_raw = " ".join(self.db.class_meta.get(self.var_class.get(), {}).get("weapon_profs", [])).lower()
+        owned = {fn.lower() for _, fn, _, _, _ in self._all_active_feat_entries()}
+        has_martial = ("martial" in wep_raw) or ("weapon master" in owned) or any(k in sub_n for k in ("valor", "swords", "war domain", "bladesinger"))
+        has_cast = cls_n in ("Artificer", "Bard", "Cleric", "Druid", "Paladin", "Ranger", "Sorcerer", "Warlock", "Wizard") or (cls_n == "Fighter" and "eldritch knight" in sub_n and lvl >= 3) or (cls_n == "Rogue" and "arcane trickster" in sub_n and lvl >= 3)
+        for br in prereqs:
+            if not isinstance(br, dict): return True
+            ok = True
+            if br.get("level") and lvl < int(br["level"]): ok = False
+            if (br.get("spellcasting") or br.get("spellcasting2020") or br.get("spellcastingFeature") or br.get("pactMagic")) and not has_cast: ok = False
+            if any(str(f).lower() in ("spellcasting", "pact magic") and not has_cast for f in br.get("feature", [])): ok = False
+            other_ent = str((br.get("otherSummary") or {}).get("entry", "")).lower()
+            if ("paladin" in other_ent and cls_n != "Paladin") or ("ranger" in other_ent and cls_n != "Ranger"): ok = False
+            if any(str(rf).split("|").pop(0).strip().lower() not in " | ".join(owned) for rf in br.get("feat", [])): ok = False
+            if "D" in br.get("featCategory", []) and not any("mark of " in of or "aberrant dragonmark" in of for of in owned): ok = False
+            for ab_req in br.get("ability", []):
+                if isinstance(ab_req, dict) and not any(scores.get(ab_map.get(k.lower(), ""), 0) >= int(v) for k, v in ab_req.items()): ok = False
+            for pr in br.get("proficiency", []):
+                if isinstance(pr, dict):
+                    ar = str(pr.get("armor", "")).lower()
+                    if (ar == "light" and "[L]" not in arm_p) or (ar == "medium" and "[M]" not in arm_p) or (ar == "heavy" and "[H]" not in arm_p) or (ar == "shield" and "[Shield]" not in arm_p): ok = False
+                    if str(pr.get("weaponGroup", "")).lower() == "martial" and not has_martial: ok = False
+            if ok: return True
+        return False
+    def _rebuild_feat_slots(self):
+        if not hasattr(self, "feat_combos"): return
+        caps = self._feat_tier_caps()
+        gen_cap, trimmed, gen_used = caps["General Feat"], [], 0
+        counts = {"Origin Feat": 0, "General Feat": 0, "Fighting Style Feat": 0, "Epic Boon Feat": 0}
+        for item in getattr(self, "selected_feats", []):
+            t = item["tier"]
+            if t in ("Origin Feat", "General Feat") and gen_used < gen_cap:
+                trimmed.append(item); gen_used += 1; counts[t] += 1
+            elif t not in ("Origin Feat", "General Feat") and counts.get(t, 0) < caps.get(t, 0):
+                trimmed.append(item); counts[t] += 1
+        self.selected_feats = trimmed
+        for t in ("Origin Feat", "General Feat", "Fighting Style Feat", "Epic Boon Feat"):
+            short_t = t.replace(" Feat", "")
+            cap, used = (gen_cap, gen_used) if t in ("Origin Feat", "General Feat") else (caps[t], counts[t])
+            unlk = "Unlocks Lvl 4 (or BG/Human)" if t == "Origin Feat" else ("Unlocks Lvl 4" if t == "General Feat" else ("Lvl 1 Ftr / Lvl 2 Pal, Rng" if t == "Fighting Style Feat" else "Unlocks Lvl 19"))
+            if cap == 0:
+                self.feat_tier_lbls[t].configure(text=f"{short_t} ({unlk}):")
+                self.feat_vars[t].set(""); self.feat_combos[t].configure(values=[""], state="disabled"); self.feat_btns[t].configure(state="disabled")
+            else:
+                self.feat_tier_lbls[t].configure(text=f"{short_t} (Uses Gen Slot {used}/{cap}):" if t == "Origin Feat" else f"{short_t} ({used} / {cap} slots):")
+                at_cap = used >= cap
+                self.feat_combos[t].configure(state="disabled" if at_cap else "readonly"); self.feat_btns[t].configure(state="disabled" if at_cap else "normal")
+                if at_cap: self.feat_vars[t].set("")
+        self._refresh_feat_dropdowns(); self._refresh_feat_listbox()
+        if hasattr(self, "frm_feat_choices"): self.rebuild_feat_choices()
+
+    def _refresh_feat_listbox(self):
+        if not hasattr(self, "lst_feats"): return
+        self.lst_feats.delete(0, "end")
+        for _, fn, _, src, _ in self._all_active_feat_entries():
+            self.lst_feats.insert("end", f"{fn} [{src}]")
+
+    def add_feat(self, tier):
+        fn = self.feat_vars[tier].get().strip()
+        if not fn: return
+        caps = self._feat_tier_caps()
+        used = sum(1 for x in self.selected_feats if x["tier"] in ("Origin Feat", "General Feat")) if tier in ("Origin Feat", "General Feat") else sum(1 for x in self.selected_feats if x["tier"] == tier)
+        if used >= caps["General Feat" if tier in ("Origin Feat", "General Feat") else tier]: return
+        self.selected_feats.append({"name": fn, "tier": tier})
+        self.feat_vars[tier].set(""); self.show_feat_desc(fn); self._rebuild_feat_slots()
+
+    def remove_feat(self):
+        if not hasattr(self, "lst_feats"): return
+        sel = self.lst_feats.curselection()
+        if not sel: return
+        idx = next(iter(sel)) - len(self._granted_origin_feats())
+        if 0 <= idx < len(self.selected_feats):
+            self.selected_feats.pop(idx); self._rebuild_feat_slots()
+
+    def on_feat_list_select(self):
+        sel = self.lst_feats.curselection()
+        if sel: self.show_feat_desc(self.lst_feats.get(next(iter(sel))).split(" [", 1).pop(0).strip())
+
+    def _refresh_feat_dropdowns(self):
+        if not hasattr(self, "feat_combos"): return
+        rep = getattr(self.db, "repeatable_feats", set()) | {"Ability Score Improvement", "Skilled", "Elemental Adept"}
+        chosen = {fn for _, fn, _, _, _ in self._all_active_feat_entries()}
         for t, cb in self.feat_combos.items():
-            cur = self.feat_vars[t].get().strip()
-            all_names = sorted(r["Name"] for r in self.db.feats_by_tier[t])
-            avail = [""] + [fn for fn in all_names if fn == cur or fn in rep or fn not in chosen]
-            cb.configure(values=avail)
-            cb._full_values = avail
+            pool = list(self.db.feats_by_tier[t]) + (self.db.feats_by_tier["Fighting Style Feat"] if t == "General Feat" else [])
+            avail = [""] + [fn for fn in sorted({r["Name"] for r in pool}) if (fn in rep or fn not in chosen) and self._feat_prereq_ok(fn)]
+            cb.configure(values=avail); cb._full_values = avail
         if hasattr(self, "cb_custom_feat"):
             cur_cf = self.var_custom_feat.get().strip()
-            orig_names = sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"])
-            avail_cf = [fn for fn in orig_names if fn == cur_cf or fn in rep or fn not in chosen]
-            self.cb_custom_feat.configure(values=avail_cf)
-            self.cb_custom_feat._full_values = avail_cf
-
+            avail_cf = [fn for fn in sorted(r["Name"] for r in self.db.feats_by_tier["Origin Feat"]) if fn == cur_cf or fn in rep or fn not in chosen]
+            self.cb_custom_feat.configure(values=avail_cf); self.cb_custom_feat._full_values = avail_cf
     def on_feat_selected(self, tier):
         self._refresh_feat_dropdowns()
         self.show_feat_desc(self.feat_vars[tier].get())
@@ -3888,104 +3956,32 @@ class PersonaSanctumApp(tk.Tk):
 
 
     def rebuild_feat_choices(self):
-
-
-        if not hasattr(self, "frm_feat_choices"):
-
-
-            return
-
-
+        if not hasattr(self, "frm_feat_choices"): return
         prev = {k: v.get() for k, v in self.feat_choice_vars.items()}
-
-
-        for w in self.frm_feat_choices.winfo_children():
-
-
-            w.destroy()
-
-
-        self.feat_choice_vars = {}
-
-
+        for w in self.frm_feat_choices.winfo_children(): w.destroy()
+        self.feat_choice_vars, self._feat_skill_combos = {}, []
         row_idx = 0
-
-
-        for tier, fvar in self.feat_vars.items():
-
-
-            fname = fvar.get().strip()
-
-
-            if not fname:
-
-
-                continue
-
-
-            cur_sub = {k.split("::", 1).pop(-1): val for k, val in prev.items() if k.startswith(f"{tier}::")}
-
-
+        for slot_id, fname, tier, src_lbl, _ in self._all_active_feat_entries():
+            cur_sub = {k.split("::", 1).pop(-1): val for k, val in prev.items() if k.startswith(f"{slot_id}::")}
             choices = self.db.get_feat_choices(fname, cur_sub)
-
-
-            if not choices:
-
-
-                continue
-
-
-            ttk.Label(self.frm_feat_choices, text=f"{fname} ({tier})", font=("Segoe UI", 9, "bold")).grid(row=row_idx, column=0, columnspan=2, sticky="w", pady=(6, 2))
-
-
+            if not choices: continue
+            ttk.Label(self.frm_feat_choices, text=f"{fname} ({src_lbl})", font=("Segoe UI", 9, "bold")).grid(row=row_idx, column=0, columnspan=2, sticky="w", pady=(6, 2))
             row_idx += 1
-
-
             for ch in choices:
-
-
-                full_k = f"{tier}::{ch['key']}"
-
-
+                full_k = f"{slot_id}::{ch['key']}"
                 opts = ch["options"]
-
-
                 default_v = prev.get(full_k) if prev.get(full_k) in opts else (opts[0] if len(opts) == 1 else ("Wizard" if ch["kind"] == "spell_list" else ""))
-
-
                 v = tk.StringVar(value=default_v)
-
-
                 self.feat_choice_vars[full_k] = v
-
-
                 ttk.Label(self.frm_feat_choices, text=f"  {ch['label']}").grid(row=row_idx, column=0, sticky="w", pady=2)
-
-
                 cb = ttk.Combobox(self.frm_feat_choices, textvariable=v, values=opts, state="readonly", width=30)
-
-
                 cb.grid(row=row_idx, column=1, sticky="w", padx=6, pady=2)
-
-
                 cb.bind("<<ComboboxSelected>>", lambda e, k=ch["kind"]: self.on_feat_subchoice_changed(k))
-
-
+                if ch["kind"] == "skill": self._feat_skill_combos.append((cb, v, opts))
                 row_idx += 1
-
-
         if row_idx == 0:
-
-
-            ttk.Label(self.frm_feat_choices, text="Select a feat with options (e.g., Magic Initiate, Skilled, Resilient, Fey Touched) to configure choices.", font=("Segoe UI", 8, "italic")).grid(row=0, column=0, sticky="w")
-
-
+            ttk.Label(self.frm_feat_choices, text="Add or grant a feat with options (e.g., Magic Initiate, Skilled, Resilient, Fey-Touched) to configure choices.", font=("Segoe UI", 8, "italic")).grid(row=0, column=0, sticky="w")
         self.sync_feat_effects()
-
-
-
-
-
     def on_feat_subchoice_changed(self, kind):
 
 
@@ -4068,8 +4064,12 @@ class PersonaSanctumApp(tk.Tk):
 
 
     def sync_feat_effects(self):
-
-
+        prev_fsk = getattr(self, "_prev_feat_skills", set())
+        cur_fsk = {var.get().strip().lower() for fk, var in getattr(self, "feat_choice_vars", {}).items() if "::sk_" in fk and var.get().strip().lower() in SKILL_NAME_TO_CB}
+        for old_sk in prev_fsk - cur_fsk:
+            if old_sk not in getattr(self, "_prev_dropdown_skills", set()):
+                self.prof_vars[SKILL_NAME_TO_CB[old_sk]].set(False)
+        self._prev_feat_skills = cur_fsk
         for full_k, var in getattr(self, "feat_choice_vars", {}).items():
 
 
@@ -4082,10 +4082,8 @@ class PersonaSanctumApp(tk.Tk):
                 continue
 
 
-            tier = full_k.split("::", 1).pop(0)
-
-
-            fname = self.feat_vars[tier].get().strip().lower()
+            slot_id = full_k.split("::", 1).pop(0)
+            fname = next((fn.lower() for sid, fn, _, _, _ in self._all_active_feat_entries() if sid == slot_id), "")
 
 
             if "::asi_" in full_k and "resilient" in fname and val in SAVE_TO_CB:
@@ -4100,6 +4098,8 @@ class PersonaSanctumApp(tk.Tk):
                 self.prof_vars[SKILL_NAME_TO_CB[val.lower()]].set(True)
 
 
+        self._refresh_skill_dropdown_exclusions()
+        self._rebuild_expertise_dropdowns()
         self.refresh_final_scores()
 
 
@@ -4566,6 +4566,39 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+    def _is_always_prepared_source(self, src_name):
+        sn = re.sub(r"\s*\[[^\]]+\]$", "", (src_name or "")).strip()
+        sl = sn.lower()
+        non_prep = (
+            "mystic arcanum", "eldritch invocation", "gift of the depths", "trickster's escape",
+            "shadow arts", "elementalism", "channel divinity", "wild shape", "natural recovery",
+            "boon of ", "artificer initiate", "eldritch adept",
+            "drow high magic", "fey teleportation", "svirfneblin magic", "wood elf magic",
+        )
+        if any(k in sl for k in non_prep):
+            return False
+        if sn in getattr(self.db, "feat_lookup", {}):
+            if any(r.get("Name") == sn for r in self.db.feats_by_tier.get("Epic Boon Feat", [])):
+                return False
+            txt = (self.db.feat_lookup[sn].get("Original") or "").lower()
+            return ("always prepared" in txt) or ("spell slot" in txt)
+        if sn in getattr(self.db, "choice_lookup", {}):
+            txt = (self.db.choice_lookup[sn].get("Original") or "").lower()
+            return ("always prepared" in txt) or ("spell slot" in txt)
+        return True
+
+    def _always_prepared_granted_spells(self):
+        excl = set(self._class_granted_spells())
+        sp_clean = re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get()).strip()
+        sp_row = next((r for r in self.db.sb_cond if r.get("Name", "").strip().lower() in (self.var_species.get().strip().lower(), sp_clean.lower())), None)
+        sp_txt = (sp_row.get("Original") or "").lower() if sp_row else ""
+        if not sp_txt or ("always prepared" in sp_txt) or ("spell slot" in sp_txt):
+            excl.update(self._species_granted_spells())
+        for s, src in {**self._class_subchoice_spells(), **self._feat_granted_spell_sources()}.items():
+            if self._is_always_prepared_source(src):
+                excl.add(s)
+        return excl
+
     def _class_granted_spells(self):
 
 
@@ -4575,190 +4608,125 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
+    def _fmt_spell_row(self, sp_name, tag=""):
+        sp = self.db.spell_lookup.get(sp_name, {})
+        lvl_raw = str(sp.get("Level", "0")).strip()
+        lvl_lbl = "Cantrip" if lvl_raw in ("0", "") else f"Lvl {lvl_raw}"
+        rng = (sp.get("Range") or "-").strip()
+        dur_raw = (sp.get("Duration") or "-").strip()
+        is_conc = "Yes" if ("conc" in dur_raw.lower() or "conc" in str(sp.get("Original", "")).lower()) else "No"
+        dur_clean = re.sub(r"^Concentration,\s*up to\s*", "", dur_raw, flags=re.IGNORECASE).strip() or dur_raw
+        suffix = f" [{tag}]" if tag else ""
+        return f"{lvl_lbl} | {sp_name} | {rng} | {dur_clean} | Conc: {is_conc}{suffix}"
+
+    def _parse_spell_row_name(self, row_txt):
+        txt = re.sub(r"\s*\[[^\]]+\]$", "", (row_txt or "")).strip()
+        parts = [p.strip() for p in txt.split("|")]
+        return parts[1] if len(parts) >= 2 else txt
+
+    def _get_spellcasting_caps(self):
+        cls_n = re.sub(r"\s*\[[^\]]+\]$", "", self.var_class.get()).strip()
+        sub_n = re.sub(r"\s*\[[^\]]+\]$", "", self.var_subclass.get()).strip().lower()
+        lvl = max(1, min(20, int(self.var_level.get() or 1)))
+        is_third = (cls_n == "Fighter" and "eldritch knight" in sub_n) or (cls_n == "Rogue" and "arcane trickster" in sub_n)
+        if cls_n in ("Barbarian", "Fighter", "Monk", "Rogue") and not is_third:
+            return "", 0, 0, 0
+        if is_third:
+            max_s = 0 if lvl < 3 else (1 if lvl < 7 else (2 if lvl < 13 else (3 if lvl < 19 else 4)))
+            cant_cap = 0 if lvl < 3 else (2 if lvl < 10 else 3)
+            prep_tbl = [0, 0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13]
+            return "Wizard", max_s, cant_cap, prep_tbl[lvl]
+        if cls_n == "Warlock":
+            prep_tbl = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15]
+            return "Warlock", min(5, (lvl + 1) // 2), (2 if lvl < 4 else (3 if lvl < 10 else 4)), prep_tbl[lvl]
+        if cls_n in ("Artificer", "Paladin", "Ranger"):
+            cant_cap = (2 if lvl < 10 else (3 if lvl < 14 else 4)) if cls_n == "Artificer" else 0
+            prep_tbl = [0, 2, 3, 4, 5, 6, 6, 7, 7, 9, 9, 10, 10, 11, 11, 12, 12, 14, 14, 15, 15]
+            return cls_n, min(5, (lvl + 3) // 4), cant_cap, prep_tbl[lvl]
+        max_s = min(9, (lvl + 1) // 2)
+        if cls_n == "Wizard":
+            prep_tbl = [0, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25]
+            return "Wizard", max_s, (3 if lvl < 4 else (4 if lvl < 10 else 5)), prep_tbl[lvl]
+        if cls_n in ("Bard", "Sorcerer"):
+            cant_cap = (2 if lvl < 4 else (3 if lvl < 10 else 4)) if cls_n == "Bard" else (4 if lvl < 4 else (5 if lvl < 10 else 6))
+            prep_tbl = [0, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 20, 21, 22, 22, 22]
+            return cls_n, max_s, cant_cap, prep_tbl[lvl]
+        if cls_n in ("Cleric", "Druid"):
+            prep_tbl = [0, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 20, 21, 22, 22, 22]
+            return cls_n, max_s, (3 if lvl < 4 else (4 if lvl < 10 else 5)), prep_tbl[lvl]
+        return cls_n, max_s, 4, 25
     def refresh_spell_list_ui(self):
-
-
         if not hasattr(self, "lst_spells"):
-
-
             return
-
-
-        cls_spells = self._class_granted_spells()
-
-
-        sp_spells = self._species_granted_spells()
-
-
+        cls_spells, sp_spells = self._class_granted_spells(), self._species_granted_spells()
         ft_sources = {**self._class_subchoice_spells(), **self._feat_granted_spell_sources()}
-
-
-        ft_spells = list(ft_sources.keys())
-
-
+        auto_excl = self._always_prepared_granted_spells()
+        self.selected_spells = [s for s in self.selected_spells if s not in auto_excl]
         self.lst_spells.delete(0, "end")
-
-
         seen = set()
-
-
         for s in cls_spells:
-
-
-            if s not in seen:
-
-
-                seen.add(s)
-
-
-                self.lst_spells.insert("end", f"{s} [{self.var_subclass.get() or self.var_class.get()}]")
-
-
+            if s not in seen: seen.add(s); self.lst_spells.insert("end", self._fmt_spell_row(s, self.var_subclass.get() or self.var_class.get()))
         for s in sp_spells:
-
-
-            if s not in seen:
-
-
-                seen.add(s)
-
-
-                self.lst_spells.insert("end", f"{s} [{self.var_species.get()}]")
-
-
+            if s not in seen: seen.add(s); self.lst_spells.insert("end", self._fmt_spell_row(s, self.var_species.get()))
         for s, fname in ft_sources.items():
-
-
-            if s not in seen:
-
-
-                seen.add(s)
-
-
-                self.lst_spells.insert("end", f"{s} [{fname}]")
-
-
+            if s not in seen: seen.add(s); self.lst_spells.insert("end", self._fmt_spell_row(s, fname))
         for s in self.selected_spells:
-
-
-            if s not in seen:
-
-
-                seen.add(s)
-
-
-                self.lst_spells.insert("end", s)
-
-
+            if s not in seen: seen.add(s); self.lst_spells.insert("end", self._fmt_spell_row(s))
         if hasattr(self, "lbl_auto_spells"):
-
-
             base = self.lbl_auto_spells.cget("text").split(" | Auto-Granted:", 1).pop(0).split(" | Feat Spells:", 1).pop(0)
-
-
-            granted = list(dict.fromkeys(cls_spells + sp_spells + ft_spells))
-
-
+            granted = list(dict.fromkeys(cls_spells + sp_spells + list(ft_sources.keys())))
             self.lbl_auto_spells.configure(text=base + (f" | Auto-Granted: {', '.join(granted)}" if granted else ""))
-
-
-
-
+        if hasattr(self, "spell_lvl_cbs"):
+            spell_cls, max_s, cant_cap, prep_cap = self._get_spellcasting_caps()
+            cant_used = sum(1 for s in self.selected_spells if str(self.db.spell_lookup.get(s, {}).get("Level", "0")).strip() in ("0", ""))
+            prep_used = len(self.selected_spells) - cant_used
+            self.lbl_spell_caps.configure(text="No Class Spellcasting at Current Level" if (not spell_cls or (cant_cap == 0 and prep_cap == 0)) else f"Cantrips: {cant_used} / {cant_cap}  |  Prepared Spells (Lvl 1-{max_s}): {prep_used} / {prep_cap}")
+            excl_s = auto_excl | set(self.selected_spells)
+            all_cls_sp = self.db.get_spells_for_class(spell_cls, max_s) if (spell_cls and (cant_cap > 0 or prep_cap > 0)) else []
+            by_lvl = {i: [] for i in range(10)}
+            for s in all_cls_sp:
+                if s not in excl_s:
+                    sl = int(str(self.db.spell_lookup.get(s, {}).get("Level", "0")).strip() or 0)
+                    if 0 <= sl <= 9: by_lvl[sl].append(s)
+            for sl in range(10):
+                cb, btn = self.spell_lvl_cbs[sl], self.spell_lvl_btns[sl]
+                allowed = bool(spell_cls) and ((sl == 0 and cant_cap > 0) or (1 <= sl <= max_s and prep_cap > 0))
+                at_cap = (sl == 0 and cant_used >= cant_cap) or (sl >= 1 and prep_used >= prep_cap)
+                if not allowed:
+                    cb.set(""); cb.configure(values=[], state="disabled"); btn.configure(state="disabled")
+                else:
+                    cb.configure(values=by_lvl[sl], state="readonly")
+                    if cb.get() not in by_lvl[sl]: cb.set("")
+                    btn.configure(state="disabled" if at_cap else "normal")
 
     def show_spell_desc(self, name):
-
-
-
-
-
-        sp = self.db.spell_lookup.get(name)
+        clean_name = self._parse_spell_row_name(name)
+        sp = self.db.spell_lookup.get(clean_name)
         if hasattr(self, "lbl_spell_img"):
-            self._set_preview_image(self.lbl_spell_img, "spell", name, 220, 180, "No Spell Artwork")
+            self._set_preview_image(self.lbl_spell_img, "spell", clean_name, 220, 180, "No Spell Artwork")
         self.txt_spell_desc.delete("1.0", "end")
-
-
-
-
-
         if sp:
+            self.txt_spell_desc.insert("1.0", f"{clean_name} (Lvl {sp.get('Level','')})\n{sp.get('Cast_Time','')} | {sp.get('Range','')} | {sp.get('Duration','')}\n\n{format_reference_text(sp, self.var_condense.get())}")
 
-
-
-
-
-            self.txt_spell_desc.insert("1.0", f"{name} (Lvl {sp.get('Level','')})\n{sp.get('Cast_Time','')} | {sp.get('Range','')}\n\n{format_reference_text(sp, self.var_condense.get())}")
-
-
-
-
-
-
-
-
-
-
-
-    def add_spell(self):
-
-
-
-
-
-        val = self.cb_spell.get().strip()
-
-
-
-
-
-        if val and val not in self.selected_spells:
-
-
-
-
-
-            self.selected_spells.append(val)
-
-
-
-
-
-            self.lst_spells.insert("end", val)
-
-
-
-
-
-
-
-
-
-
+    def add_spell(self, sl=0):
+        cb = self.spell_lvl_cbs.get(sl) if hasattr(self, "spell_lvl_cbs") else None
+        val = self._parse_spell_row_name(cb.get() if cb else "")
+        if not val or val in self.selected_spells: return
+        _, _, cant_cap, prep_cap = self._get_spellcasting_caps()
+        cant_used = sum(1 for s in self.selected_spells if str(self.db.spell_lookup.get(s, {}).get("Level", "0")).strip() in ("0", ""))
+        prep_used = len(self.selected_spells) - cant_used
+        if (sl == 0 and cant_used >= cant_cap) or (sl >= 1 and prep_used >= prep_cap): return
+        self.selected_spells.append(val)
+        if cb: cb.set("")
+        self.refresh_spell_list_ui()
 
     def remove_spell(self):
-
-
-
-
-
         sel = self.lst_spells.curselection()
-
-
-
-
-
         if sel:
-
-
-
-
-
-            self.lst_spells.delete(sel[0])
-
-
-
-
-
-            self.selected_spells.pop(sel[0])
+            sp_name = self._parse_spell_row_name(self.lst_spells.get(sel))
+            if sp_name in self.selected_spells:
+                self.selected_spells.remove(sp_name)
+                self.refresh_spell_list_ui()
 
 
 
@@ -4878,7 +4846,7 @@ class PersonaSanctumApp(tk.Tk):
 
 
 
-        return {"condense_mode": self.var_condense.get(), "level": self.var_level.get(), "name": self.var_name.get().strip() or "Unnamed Persona", "class": self.var_class.get(), "subclass": self.var_subclass.get(), "species": (lambda _s: f"{_s} ({self.var_species_sub.get()})" if self.var_species_sub.get() else _s)(re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get())), "background": bg_val, "scores": {ab: min(20, int(self.score_vars[ab].get()) + self._custom_bg_asi_bonuses().get(ab, 0)) for ab in ABILITY_INDEX}, "max_hp": self.var_hp.get(), "proficiencies": [cb for cb, v in self.prof_vars.items() if v.get()], "class_choices": [v.get().strip() for v in self.dynamic_choice_vars.values() if v.get().strip()] + [v.get().strip() for v in self.feat_vars.values() if v.get().strip()], "equipment": [it["one_line"] for it in self.equip_cart], "attunement": [v.get().strip() for v in self.attune_vars], "spells": list(dict.fromkeys(self._class_granted_spells() + list(self._class_subchoice_spells().keys()) + self._species_granted_spells() + self._feat_granted_spells() + list(self.selected_spells))), "appearance": self.txt_appear.get("1.0", "end").strip(), "backstory": self.txt_backstory.get("1.0", "end").strip(), "alignment": self.var_align_choice.get() if self.var_align_dd.get() else self.ent_align.get().strip(), "languages": self.txt_langs.get("1.0", "end").strip()}
+        return {"condense_mode": self.var_condense.get(), "level": self.var_level.get(), "name": self.var_name.get().strip() or "Unnamed Persona", "class": self.var_class.get(), "subclass": self.var_subclass.get(), "species": (lambda _s: f"{_s} ({self.var_species_sub.get()})" if self.var_species_sub.get() else _s)(re.sub(r"\s*\[[^\]]+\]$", "", self.var_species.get())), "background": bg_val, "scores": {ab: min(30 if any(fk.startswith("sel_") and next((t for sid, _, t, _, _ in self._all_active_feat_entries() if sid == fk.split("::", 1)[0]), "") == "Epic Boon Feat" and "::asi_" in fk and v.get() == ab for fk, v in getattr(self, "feat_choice_vars", {}).items()) else 20, int(self.score_vars[ab].get()) + self._custom_bg_asi_bonuses().get(ab, 0) + self._feat_asi_bonuses().get(ab, 0)) for ab in ABILITY_INDEX}, "max_hp": self.var_hp.get(), "proficiencies": [cb for cb, v in self.prof_vars.items() if v.get()], "expertise": [cb for cb, v in getattr(self, "exp_vars", {}).items() if v.get()], "class_choices": [v.get().strip() for v in self.dynamic_choice_vars.values() if v.get().strip()] + [fn for _, fn, _, _, _ in self._all_active_feat_entries()], "equipment": [it["one_line"] for it in self.equip_cart], "attunement": [v.get().strip() for v in self.attune_vars], "spells": list(dict.fromkeys(self._class_granted_spells() + list(self._class_subchoice_spells().keys()) + self._species_granted_spells() + self._feat_granted_spells() + list(self.selected_spells))), "appearance": self.txt_appear.get("1.0", "end").strip(), "backstory": self.txt_backstory.get("1.0", "end").strip(), "alignment": self.var_align_choice.get() if self.var_align_dd.get() else self.ent_align.get().strip(), "languages": self.txt_langs.get("1.0", "end").strip()}
 
 
 
