@@ -1,0 +1,110 @@
+Persona Sanctum  
+##bullet key: ## is notes for readers; ~ denotes a pane; ~~ denotes a sub-pane of the previous pane - is a change, bug, or 
+  fix that is of undecided priority and can be pushed back for later passes; #, -# denotes later pass priority; position 
+  will always be given in y,x format i.e. top left, bottom right
+v1
+ -character save/load I think save is covered by export (unless you think there is a better way to do it) but loading will 
+  be required for leveling up.
+#v2  
+ -#data driven parsing.
+ -#Can We Apply That Same ↳ Sub-Choice: Style Across Other Tabs?
+    Yes — and let's save that for Phase 2 (our Data-Driven UI/UX Polish pass right after Sovereign's notepad is cleared) so  
+    we upgrade every sub-choice dropdown across Tab 2 (Species/Class/Background), Tab 4 (Feats), and Tab 6 (Spells) all at 
+    once with one consistent helper!
+ -#Consistent formatting of refrence/description panes based on class description pane
+
+Tab 1.
+ -#unearthed arcana
+Tab 2.
+ -split identity, species, background and languages pane into Identity; Background panes. Background pane would include 
+  language sub-pane. each pane will need it's own confirm button at the bottom
+ -remove dedicated image panes, place images inside description panes above descriptions when images are available.
+ -can we have the identity and background panes have a static height equaling the max expanded dropdown and sub-dropdowns 
+  for each pane respectively in addition to their set width?
+ -can the description panes have a height equaling the height of their respective panes    
+ ~identity
+  -position top left
+  -confirm button on the bottom
+ ~Species Description pane
+  -position top middle 
+ ~background
+  -position bottom right
+  -one pane with background and language sub-pane
+ ~~language
+  -custom language allows text, but add custom does not function properly, does not add input text
+  -language list size and behavior to mirror language field
+ ~background description
+  - position to the right of background 
+ ~Appearance 
+  -top right
+ ~Backstory & Personality
+  -bottom right
+Tab 3.
+ -split class and subclass pane into class; subclass. each pane will need it's own confirm button that confirms class or 
+  subclass and their respective sub-panes at the bottom.
+ -remove add/confirm class and subclass; confirm class choices buttons to be replaced by above changes
+ -change feature choices sub-pane to feature options sub-pane and include one in class and subclass that only includes 
+  choices/options for the respective parent pane
+ -Would looking for options instead of/and/or looking choice or choices make populating those lists more accurate? what 
+  could the downsides be?
+ -split class and subclass reference pane into class; subclass reference panes
+ -remove dedicated image panes, place images inside description panes above descriptions when images are available. 
+ ~class
+  -move level to this pane
+ ~~class Feature options
+   -core should go at top. core lvl1 lvl2 etc...
+ ~subclass  
+ ~~subclass feature options
+  -tools of the trade should only populate if the persona is already proficient with smith's tools
+ ~class & subclass Reference - pane will be replaced by changes above, but the bug was present in this pane
+  -background feat is displayed
+Tab 4. issues
+ -split combat stats, defenses, & available attacks into combat stats & defenses; offensive capabilities. each pane would 
+  need the | | | columns to respect pane width (line wrapping based on column instead of word?).
+ ~ability scores and vitals 
+ ~combat stats & defenses
+  -position top right, height should match ability scores and vitals.
+  -give resistances, immunities, and save advantages their own line
+ ~saving throws & skills
+ ~proficiencies
+ ~offensive capabilities
+ ~selected sheet attacks
+  -rename sheet attacks 
+Tab 5. issues
+ -item description and persona equipment list has populated here instead of tab 6.
+ ~add feats by tier & unlock progression
+  -rename to add feats.
+ ~selected & granted feats
+  -rename to feats list
+  -position bottom right
+ ~feat choices (ability increase, spells, & skills)
+  -rename to feat options
+  -position top right
+ ~feat description 
+Tab 6. issues
+ -remove image pane and add images to description pane.
+ ~mundane items
+ ~magic items
+  -magic armor/weapons/wonderous items/misc. magic items do not show results of search bar until down arrow is clicked
+  -#Evolving magic items 
+Tab 7. issues
+ ~spells by source
+ ~add prepared/known spells
+  -lvlx dropdown not removing spells on spell list dynamically
+ ~Spell Description
+  -pane is missing 
+Tab 8. issues
+ -cast time for spells should be action, bonus action, reaction, or minute/hour. do not need activation events for  
+  reactions.
+ -snap rules not applied. 
+ -formatting of class description not in progression order
+ -feats did not populate
+ -custom check boxes did not populate
+ -zoom in/out
+ -weapon and damage cantrips did not populate
+ -abbreviation rules did not apply.
+ -spell mod/dc/attack bonus did not populate
+ -spell slot max did not populate
+ -spell notes did not populate 
+ -are snap rules applying to preview?
+Export issues

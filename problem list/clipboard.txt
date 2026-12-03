@@ -1,0 +1,240 @@
+PS D:\Dev\Persona_Sanctum> python -c "import pathlib; lines=pathlib.Path('sheet_builder_gui.py').read_text(encoding='utf-8').splitlines(); print('\n'.join(f'{i+1}: {l}' for i,l in enumerate(lines) if any(k in l for k in ('_refresh_all_magic_dropdowns','on_eq_select','add_equipment','var_core_magic_only'))))"
+1749:             cb.bind("<<ComboboxSelected>>", lambda e, c=cat: self.on_eq_select(c))
+1751:             ttk.Button(mun_box, text="Add", width=6, command=lambda c=cat: self.add_equipment(c)).grid(row=r_idx, column=2, padx=2)
+1761:         ent_ms.bind("<KeyRelease>", lambda e: self._refresh_all_magic_dropdowns())
+1766:         cb_rar.bind("<<ComboboxSelected>>", lambda e: self._refresh_all_magic_dropdowns())
+1767:         self.var_core_magic_only = tk.BooleanVar(value=False)
+1768:         ttk.Checkbutton(flt, text="Core Rules Only (PHB/DMG)", variable=self.var_core_magic_only, command=self._refresh_all_magic_dropdowns).pack(side="left")
+1776:         self.cb_evo_state.bind("<<ComboboxSelected>>", lambda e: self.on_eq_select(getattr(self, "_last_magic_cat", "Wondrous Items")))
+1782:             cb.bind("<<ComboboxSelected>>", lambda e, c=cat: self.on_eq_select(c))
+1784:             btn_add = ttk.Button(mag_box, text="Add", width=6, command=lambda c=cat: self.add_equipment(c))
+3914:             if getattr(self, "var_core_magic_only", None) and self.var_core_magic_only.get():
+3942:     def _refresh_all_magic_dropdowns(self):
+3951:                     cb.set(vals[0]); self.on_eq_select(c)
+3986:     def on_eq_select(self, cat):
+4115:     def add_equipment(self, cat):
+PS D:\Dev\Persona_Sanctum> python -c "import pathlib; lines=pathlib.Path('sheet_builder_gui.py').read_text(encoding='utf-8').splitlines(); print('\n'.join(f'{i+1}: {lines[i]}' for i in range(3941, min(len(lines), 4165))))"
+3942:     def _refresh_all_magic_dropdowns(self):
+3943:         q_f = (self.var_magic_search.get() or "").strip() if getattr(self, "var_magic_search", None) else ""
+3944:         for c in ("Magic Armor", "Magic Weapons", "Wondrous Items", "Misc. Magic Items"):
+3945:             self.refresh_eq_dropdown(c)
+3946:             cb = self.eq_combos.get(c)
+3947:             if cb:
+3948:                 vals = list(cb.cget("values"))
+3949:                 cb._full_values = vals
+3950:                 if q_f and vals:
+3951:                     cb.set(vals[0]); self.on_eq_select(c)
+3952:                 elif not q_f and cb.get() not in vals:
+3953:                     cb.set("")
+3954:
+3955:     def _eligible_variant_bases(self, it):
+3956:         if not it or not it.get("is_variant"): return []
+3957:         reqs = it.get("variant_requires") or []
+3958:         req_s = json.dumps(reqs).lower()
+3959:         bases = []
+3960:         for b in self.db.equipment_items:
+3961:             if b.get("is_magic"): continue
+3962:             bn, bt, bc = b["name"].lower(), b.get("tag", ""), b.get("category", "")
+3963:             ok = False
+3964:             for r in reqs:
+3965:                 rt = str(r.get("type", "")).split("|")[0].upper()
+3966:                 if r.get("weapon") and bc == "Weapons": ok = True
+3967:                 elif r.get("armor") and bc == "Armor" and bt != "[Shield]": ok = True
+3968:                 elif r.get("shield") and bt == "[Shield]": ok = True
+3969:                 elif r.get("sword") and bc == "Weapons" and any(k in bn for k in ("sword", "rapier", "scimitar")): ok = True
+3970:                 elif r.get("axe") and bc == "Weapons" and ("axe" in bn or "halberd" in bn): ok = True
+3971:                 elif r.get("bow") and bc == "Weapons" and "bow" in bn and "crossbow" not in bn: ok = True
+3972:                 elif r.get("crossbow") and bc == "Weapons" and "crossbow" in bn: ok = True
+3973:                 elif r.get("net") and "net" in bn: ok = True
+3974:                 elif rt == "LA" and bt == "[L]": ok = True
+3975:                 elif rt == "MA" and bt == "[M]": ok = True
+3976:                 elif rt == "HA" and bt == "[H]": ok = True
+3977:                 elif rt == "S" and bt == "[Shield]": ok = True
+3978:                 elif rt == "M" and bc == "Weapons" and "Ranged" not in bt: ok = True
+3979:                 elif rt == "R" and bc == "Weapons" and "Ranged" in bt: ok = True
+3980:                 elif rt in ("A", "AF") and bc == "Combat & Ammo": ok = True
+3981:                 elif r.get("name") and r["name"].lower() == bn: ok = True
+3982:             if not reqs and ("weapon" in req_s or it["category"] == "Magic Weapons") and bc == "Weapons": ok = True
+3983:             if ok: bases.append(b)
+3984:         return sorted(bases, key=lambda x: x["name"])
+3985:
+3986:     def on_eq_select(self, cat):
+3987:         it = self._item_from_label(self.eq_combos[cat].get())
+3988:         if cat in self.eq_var_rows:
+3989:             lbl_sub, sub_cb, r_main, r_sub = self.eq_var_rows[cat]
+3990:             btn_add = self.eq_add_btns[cat]
+3991:             bases = self._eligible_variant_bases(it) if it else []
+3992:             if bases:
+3993:                 sub_cb.configure(values=[b["name"] for b in bases])
+3994:                 sub_cb.current(0)
+3995:                 lbl_sub.grid(row=r_sub, column=0, sticky="w", pady=(0, 3))
+3996:                 sub_cb.grid(row=r_sub, column=1, padx=4, pady=(0, 3), sticky="ew")
+3997:                 btn_add.grid(row=r_sub, column=2, padx=2, pady=(0, 3))
+3998:             else:
+3999:                 sub_cb.set("")
+4000:                 lbl_sub.grid_remove(); sub_cb.grid_remove()
+4001:                 btn_add.grid(row=r_main, column=2, padx=2)
+4002:         if it:
+4003:             if hasattr(self, "lbl_eq_img"):
+4004:                 self._set_preview_image(self.lbl_eq_img, "item", it.get("name", ""), 200, 165, "")
+4005:                 if self.lbl_eq_img.cget("text") == "":
+4006:                     if not self.eq_img_box.winfo_ismapped(): self.eq_img_box.pack(fill="both", expand=True, pady=(6, 0))
+4007:                 else:
+4008:                     self.eq_img_box.pack_forget()
+4009:             self.txt_eq_desc.delete("1.0", "end")
+4010:             self.txt_eq_desc.insert("1.0", f"{it['name']} {it['tag']}\n\n{format_reference_text({'Original': it['original'], 'Condensed': it['condensed']}, self.var_condense.get())}")
+4011:
+4012:     def _sync_attunement_dropdowns(self):
+4013:         vals = [""] + sorted({it["name"] for it in self.equip_cart if it.get("attune")})
+4014:         for i, cb in enumerate(self.attune_combos):
+4015:             cb.configure(values=vals)
+4016:             if self.attune_vars[i].get() and self.attune_vars[i].get() not in vals:
+4017:                 self.attune_vars[i].set("")
+4018:
+4019:     def apply_starting_gear(self):
+4020:
+4021:
+4022:
+4023:
+4024:
+4025:         self.equip_cart = [it for it in self.equip_cart if not it.get("is_starting")]
+4026:
+4027:
+4028:
+4029:
+4030:
+4031:         if self.var_cls_start_eq.get():
+4032:
+4033:
+4034:
+4035:
+4036:
+4037:             self.equip_cart += [{"name": l, "one_line": l, "cost_gp": 0.0, "is_magic": False, "attune": False, "is_starting": True} for l in self.db.class_meta.get(self.var_class.get(), {}).get("start_eq", [])]
+4038:
+4039:
+4040:
+4041:
+4042:
+4043:         if self.var_bg_start_eq.get():
+4044:
+4045:
+4046:
+4047:
+4048:
+4049:             self.equip_cart += [{"name": l, "one_line": l, "cost_gp": 0.0, "is_magic": False, "attune": False, "is_starting": True} for l in self.db.bg_meta.get(self.var_bg.get(), {}).get("start_eq", [])]
+4050:
+4051:
+4052:
+4053:
+4054:
+4055:         self.lst_equip.delete(0, "end")
+4056:
+4057:
+4058:
+4059:
+4060:
+4061:         for it in self.equip_cart:
+4062:
+4063:
+4064:
+4065:
+4066:
+4067:             self.lst_equip.insert("end", it.get("one_line", it["name"]))
+4068:
+4069:
+4070:
+4071:
+4072:
+4073:         self._sync_attunement_dropdowns()
+4074:
+4075:
+4076:
+4077:
+4078:
+4079:         self.recalc_gold()
+4080:
+4081:
+4082:         self.refresh_final_scores()
+4083:
+4084:
+4085:
+4086:
+4087:
+4088:
+4089:
+4090:
+4091:
+4092:
+4093:
+4094:     def _prompt_base_variant(self, it):
+4095:         is_w = it.get("category") == "Magic Weapons" and (it.get("tag") == "[Any]" or "Base Weapon Damage" in it.get("original", ""))
+4096:         is_a = it.get("category") == "Magic Armor" and it.get("tag") == "[L/M/H]"
+4097:         if not (is_w or is_a): return dict(it)
+4098:         pool = [b for b in self.db.equipment_items if b.get("category") == ("Weapons" if is_w else "Armor") and b.get("tag") != "[Shield]"]
+4099:         if not pool: return dict(it)
+4100:         dlg = tk.Toplevel(self); dlg.title(f"Choose Base {'Weapon' if is_w else 'Armor'}"); dlg.geometry("360x140"); dlg.transient(self); dlg.grab_set()
+4101:         ttk.Label(dlg, text=f"Select base {'weapon' if is_w else 'armor'} for {it['name']}:", padding=8).pack(anchor="w")
+4102:         cb = ttk.Combobox(dlg, values=[b["name"] for b in pool], state="readonly", width=38); cb.pack(padx=10, pady=4); cb.current(0)
+4103:         res = {"pick": None}
+4104:         def ok(): res["pick"] = cb.get(); dlg.destroy()
+4105:         ttk.Button(dlg, text="Confirm", command=ok).pack(pady=6)
+4106:         self.wait_window(dlg)
+4107:         base = next((b for b in pool if b["name"] == res["pick"]), None)
+4108:         if not base: return None
+4109:         merged = dict(it)
+4110:         merged["name"] = f"{it['name']} ({base['name']})"
+4111:         merged["tag"] = base["tag"]
+4112:         merged["original"] = f"{base.get('original', '')}\n--- Magic Variant: {it['name']} ---\n{it.get('original', '')}"
+4113:         return merged
+4114:
+4115:     def add_equipment(self, cat):
+4116:         it = self._item_from_label(self.eq_combos[cat].get())
+4117:         if it:
+4118:             merged = dict(it)
+4119:             if cat in self.eq_var_combos and self.eq_var_combos[cat].get().strip():
+4120:                 b_name = self.eq_var_combos[cat].get().strip()
+4121:                 base = self.db.equipment_lookup.get(b_name)
+4122:                 if base:
+4123:                     merged["name"] = f"{it['name']} ({base['name']})"
+4124:                     merged["tag"] = base["tag"]
+4125:                     merged["original"] = f"{base.get('original', '')}\n--- Magic Variant: {it['name']} ---\n{it.get('original', '')}"
+4126:             self.equip_cart.append(merged)
+4127:             self.lst_equip.insert("end", f"{merged['name']} {merged['tag']}")
+4128:             if cat in self.eq_var_rows:
+4129:                 lbl_sub, sub_cb, r_main, _ = self.eq_var_rows[cat]
+4130:                 sub_cb.set(""); lbl_sub.grid_remove(); sub_cb.grid_remove()
+4131:                 self.eq_add_btns[cat].grid(row=r_main, column=2, padx=2)
+4132:                 self.eq_combos[cat].set("")
+4133:             self._sync_attunement_dropdowns()
+4134:             self.recalc_gold()
+4135:         self.refresh_final_scores()
+4136:
+4137:     def remove_equipment(self):
+4138:
+4139:
+4140:
+4141:
+4142:
+4143:         sel = self.lst_equip.curselection()
+4144:
+4145:
+4146:
+4147:
+4148:
+4149:         if sel:
+4150:
+4151:
+4152:
+4153:
+4154:
+4155:             self.lst_equip.delete(sel[0])
+4156:
+4157:
+4158:
+4159:
+4160:
+4161:             self.equip_cart.pop(sel[0])
+4162:
+4163:
+4164:
+4165:
